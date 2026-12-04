@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- AWAL BERKAS Index · CBT & Try Out SMAIT Al-Ittihad v5 · build v5-2026-11-17 · hapus semua isi lama, tempel SATU kali -->
+<!-- AWAL BERKAS Index · CBT & Try Out SMAIT Al-Ittihad v5 · build v5-2026-12-04 · hapus semua isi lama, tempel SATU kali -->
 <html lang="id" translate="no">
 <head>
 <meta charset="utf-8">
@@ -457,6 +457,12 @@ body:has(#layarMasuk.sembunyi) #pilihBahasaApung{display:none}
 .cbt textarea.esai{width:100%;min-height:260px;padding:12px 14px;border:1px solid var(--garis);border-radius:var(--r);font-family:inherit;font-size:16px;line-height:1.6;resize:vertical}
 .cbt textarea.esai:focus{outline:none;border-color:var(--pt);box-shadow:0 0 0 3px var(--pt-muda)}
 .hitung-kata{font-size:12.5px;color:var(--tinta-3);text-align:right;margin-top:4px}
+.hitung-kata.kurang{color:#B4302B}.hitung-kata .kata-cukup{color:var(--benar);font-weight:700}
+.kartu-ulang{max-width:760px;margin:16px auto;border-left:5px solid #B7791F}.kartu-ulang.final{border-left-color:var(--benar)}
+.kartu-ulang table{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}.kartu-ulang td,.kartu-ulang th{padding:6px 8px;border-bottom:1px solid var(--garis);text-align:left}
+.kartu-ulang .tidak{color:#B4302B;font-weight:700}.kartu-ulang .ya{color:var(--benar);font-weight:700}
+.kartu-gabung{max-width:760px;margin:16px auto;border-left:5px solid var(--benar)}.kartu-gabung .skor-g{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.kartu-gabung .skor-g span{border:1px solid var(--garis);border-radius:10px;padding:6px 10px;font-size:13px}.kartu-gabung .skor-g b{font-size:15px}
 .tf-pilih{display:flex;gap:10px;flex-wrap:wrap}
 .tf-pilih label.opsi{flex:1;min-width:130px;margin:0}
 .cbt-info .rincian{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px;margin:16px 0;padding:14px 16px;background:var(--kertas-2);border-radius:var(--r)}
@@ -979,12 +985,12 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
    ================================================================== */
 // Data awal dari server (disisipkan Apps Script saat halaman dibuka)
 // Alamat web app Apps Script (terhubung ke Google Sheets). Dipakai bila halaman ini dibuka di luar Apps Script.
-const URL_GAS = 'https://script.google.com/macros/s/AKfycbwRfwtTeig1catM8TxbKVGUh1J6K_fNkN0r0AlxfAqA1X6dRWDiekB-JX3M6dU3OtXnwA/exec';
+const URL_GAS = 'https://script.google.com/macros/s/AKfycbzbPKEKBnFCk1UgZErjR5pZo2_fzodAW3C7s1TRbmohnogKoT3p44J6z8RFppqc5HjdeA/exec';
 let BOOT = {};
 try { BOOT = JSON.parse(document.getElementById('dataAwal').textContent); } catch (e) { BOOT = {}; }
 if (!BOOT.url) BOOT.url = URL_GAS;
 const DI_GAS = !!(window.google && google.script && google.script.run);
-const BUILD_HALAMAN = 'v5-2026-11-17';      // diperbarui otomatis saat paket dibuat; harus sama dengan BUILD di Code.gs
+const BUILD_HALAMAN = 'v5-2026-12-04';      // diperbarui otomatis saat paket dibuat; harus sama dengan BUILD di Code.gs
 /** Halaman yang dipasang di hosting luar: beri peringatan bila versinya tidak sama dengan server (Code.gs). */
 if (!DI_GAS) setTimeout(function () {
   fetch((typeof BOOT !== 'undefined' && BOOT.url) || URL_GAS, { method: 'POST', body: JSON.stringify({ action: 'ping' }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
@@ -1275,6 +1281,7 @@ function pasangTandaAir(identitas) {
 function lepasTandaAir() { const el = document.getElementById('tandaAirUjian'); if (el) el.remove(); }
 /** Layar hitam peringatan: tetap tampil minimal 3 detik sehingga tangkapan layar yang sedang dibuat menangkap layar ini, bukan soal. */
 function tampilTiraiSS(alasan, pesanKhusus) {
+  if (bebasLuar()) return;                                     // Speaking di website lain: tanpa tirai hitam
   const t = $('tiraiSS'), b = $('ssKembali');
   $('ssPesan').textContent = pesanKhusus ? (pesanKhusus + (alasan ? ' (' + alasan + ').' : '.')) : ((KUNCI.en ? 'Screenshot detected and recorded as a violation' : 'Tangkapan layar terdeteksi dan dicatat sebagai pelanggaran') + (alasan ? ' (' + alasan + ').' : '.'));
   $('ssIdentitas').textContent = KUNCI.identitas ? KUNCI.identitas + ' · ' + new Date().toLocaleString('id-ID') : '';
@@ -1349,7 +1356,7 @@ const TEKS_KUNCI = {
   mundur: ['Tetap di halaman ujian', 'Tombol kembali dinonaktifkan selama ujian. Selesaikan ujian dengan tombol Selesai.', 'Stay on the test page', 'The back button is disabled during the test. Finish with the Submit button.']
 };
 function kunciTampil(alasan) {
-  if (!KUNCI.aktif) return;
+  if (!KUNCI.aktif || bebasLuar()) return;                     // Speaking di website lain: soal tidak ditutup tirai
   const t = TEKS_KUNCI[alasan] || TEKS_KUNCI.tab, en = KUNCI.en;
   $('kuJudul').textContent = en ? t[2] : t[0];
   $('kuPesan').textContent = en ? t[3] : t[1];
@@ -1387,6 +1394,7 @@ function kunciMulai(opsi) {
   const h = KUNCI.h = {
     fs: () => {
       if (!KUNCI.aktif) return;
+      if (bebasLuar()) { KUNCI.fs = !!fsEl(); return; }                // Speaking di website lain: keluar/masuk layar penuh bebas
       if (fsEl()) { KUNCI.fs = true; KUNCI.fsPernah = true; if ($('tiraiKunci').dataset.alasan === 'fsSentuh') $('tiraiKunci').classList.add('sembunyi'); return; }
       if (KUNCI.fs) {
         KUNCI.fs = false;
@@ -1407,6 +1415,7 @@ function kunciMulai(opsi) {
     },
     lihat: () => {
       if (!KUNCI.aktif) return;
+      if (bebasLuar()) { KUNCI.sembunyiSejak = 0; KUNCI.dihitungMeja = false; if (!document.hidden) { KUNCI.wl = null; kunciNyala(); } return; }   // Speaking di website lain
       if (document.hidden) {
         if (bebasLuar()) { KUNCI.sembunyiSejak = 0; return; }            // pergi ke website tes Speaking: bukan pelanggaran
         KUNCI.sembunyiSejak = Date.now();
@@ -1447,6 +1456,7 @@ function kunciMulai(opsi) {
     // layar penuh dipulihkan otomatis pada ketukan/klik/tombol berikutnya (peristiwa yang diizinkan peramban untuk layar penuh)
     pulihFs: e => {
       if (!KUNCI.aktif || !KUNCI.fsPernah || KUNCI.ditolak || fsEl() || document.hidden || !bisaFs()) return;
+      if (bebasLuar()) return;                                     // tes Speaking di website lain: layar penuh tidak dipaksa
       if (Date.now() < (KUNCI.abaikanSampai || 0)) return;
       if (e && e.type === 'keydown' && e.key === 'Escape') return;
       if (bebasLuar() && e && e.target && e.target.closest && e.target.closest('.rekam.luar')) return;   // tombol tes Speaking tidak memaksa layar penuh
@@ -1524,7 +1534,7 @@ function kunciMulai(opsi) {
       if ((KUNCI.abaikanSampai || 0) > Date.now() + 3000) KUNCI.abaikanSampai = Date.now() + 1500;
       if (KUNCI.kaburSentuh) { const d = Math.round((Date.now() - KUNCI.kaburSentuh) / 1000); KUNCI.kaburSentuh = 0; if (d >= 3) catatKunci('Fokus di jendela/overlay lain ±' + d + ' detik tanpa keluar halaman (tidak dihitung)'); }
     },
-    mundur: () => { if (!KUNCI.aktif) return; try { history.pushState({ kunciUjian: 3 }, ''); } catch (e) { } kunciTampil('mundur'); },
+    mundur: () => { if (!KUNCI.aktif) return; try { history.pushState({ kunciUjian: 3 }, ''); } catch (e) { } if (bebasLuar()) return; kunciTampil('mundur'); },
     tombol: e => {
       const k = (e.key || '').toLowerCase(), tag = (e.target && e.target.tagName) || '';
       if (!KUNCI.aktif || bebasLuar()) return;
@@ -2636,7 +2646,7 @@ $('btnAkhiri').onclick = async () => {
 let bufferLog = [];
 
 function catat(jenis, detail) {
-  if (!sesi || bufferLog.length > 300) return;
+  if (!sesi || bufferLog.length > 300 || bebasLuar()) return;
   bufferLog.push({ waktu: new Date().toISOString(), jenis, detail: detail || '' });
 }
 
@@ -2644,17 +2654,19 @@ function pasangPengawas() {
   if (pengawas) return;
   pengawas = {
 
-    salin: e => { if (salinSendiri(e)) return; e.preventDefault(); catat('salin', 'Ctrl/Cmd+C atau menu salin'); },
-    tempel: e => { if (tempelSendiri(e)) return; e.preventDefault(); catat('tempel', 'Menempel teks ke halaman ujian'); },
-    potong: e => { if (salinSendiri(e)) return; e.preventDefault(); catat('potong', ''); },
-    klikKanan: e => { e.preventDefault(); },                       // klik kanan / tekan lama hanya dicegah, bukan pelanggaran
+    salin: e => { if (bebasLuar()) return; if (salinSendiri(e)) return; e.preventDefault(); catat('salin', 'Ctrl/Cmd+C atau menu salin'); },
+    tempel: e => { if (bebasLuar()) return; if (tempelSendiri(e)) return; e.preventDefault(); catat('tempel', 'Menempel teks ke halaman ujian'); },
+    potong: e => { if (bebasLuar()) return; if (salinSendiri(e)) return; e.preventDefault(); catat('potong', ''); },
+    klikKanan: e => { if (bebasLuar()) return; e.preventDefault(); },   // klik kanan / tekan lama hanya dicegah, bukan pelanggaran
     tombol: e => {
+      if (bebasLuar()) return;                                     // tes Speaking di website lain: tidak ada pengawasan
       const k = (e.key || '').toLowerCase();
       if ((e.ctrlKey || e.metaKey) && k === 'p') { e.preventDefault(); catat('cetak', 'Ctrl/Cmd+P'); }
       if (e.key === 'PrintScreen') catat('cetak', 'PrintScreen');
       if ((e.ctrlKey || e.metaKey) && (k === 'u' || k === 's')) { e.preventDefault(); catat('lain', 'Ctrl+' + k); }
     },
     tutup: e => {
+      if (bebasLuar()) return;
       catat('muat_ulang', 'Halaman ditutup atau dimuat ulang');
       if (navigator.sendBeacon && sesi && BOOT.url) navigator.sendBeacon(BOOT.url,
         new Blob([JSON.stringify({ action: 'logViolation', sesiId: sesi, items: bufferLog })],
@@ -4917,7 +4929,26 @@ function cbtMasuk(d) {
     else $('ciHasil').innerHTML = `<div class="pesan ${st === 'Terminated' ? 'galat' : 'info'}" style="display:block">${teks(d.hasil ? d.hasil.pesan : '')}</div>`;
     if (st === 'Terminated' && !(d.hasil && (d.hasil.tampil || d.hasil.nilaiTampil))) $('ciHasil').innerHTML = '<div class="pesan galat" style="display:block">Sesi Anda dikunci karena mencapai batas pelanggaran. Hubungi pengawas untuk membuka kunci.</div>';
   } else $('btnCbtMulai').textContent = 'Mulai ujian';
-  if (st === 'Submitted' && d.sesi && d.sesi.id) kirimSusulanCbt(d);
+  if (st !== 'Submitted') cb.modeUlang = false;
+  if (st === 'Submitted' && d.hasil) {                          // IELTS: pengulangan Writing & sertifikat gabungan
+    const uw = d.hasil.ulangWriting;
+    if (cb.modeUlang && uw && uw.boleh) {
+      $('ciAturan').classList.remove('sembunyi'); aturCekFokus(true);
+      $('btnCbtMulai').classList.remove('sembunyi');
+      $('btnCbtMulai').textContent = (EN() ? '✍ Start Writing retake (attempt 2 · ' : '✍ Mulai ulang Writing (percobaan ke-2 · ') + uw.menit + (EN() ? ' min)' : ' menit)');
+      $('ciHasil').innerHTML = htmlRingkasLevel(d.ujian.sensitivitas, cb.maks) + htmlSaranKunci() +
+        `<div class="pesan info" style="display:block">${EN() ? 'Only the Writing questions are shown. Your first-attempt answers are loaded so you can improve them. This attempt is final.' : 'Hanya soal Writing yang ditampilkan. Jawaban percobaan pertama dimuat kembali agar dapat Anda perbaiki/lengkapi. Percobaan ini bersifat final.'}</div>`;
+      if (d.ujian.wajibSeb && !PERANGKAT.seb) {
+        $('btnCbtMulai').classList.add('sembunyi'); aturCekFokus(false);
+        $('ciHasil').insertAdjacentHTML('beforeend', '<div class="pesan galat" style="display:block">Ujian ini wajib dikerjakan dengan <b>Safe Exam Browser (SEB)</b>. Buka lewat aplikasi SEB lalu masuk lagi.</div>');
+      }
+    } else {
+      cb.modeUlang = false;
+      const ex = htmlEkstraHasil(d.hasil);
+      if (ex) { $('ciHasil').insertAdjacentHTML('beforeend', ex); pasangEkstraHasil(); }
+    }
+  }
+  if (st === 'Submitted' && d.sesi && d.sesi.id && !cb.modeUlang) kirimSusulanCbt(d);
   if (!st || st === 'In Progress') {
     const ringkas = htmlRingkasLevel(d.ujian.sensitivitas, cb.maks);
     $('ciHasil').innerHTML = ringkas + htmlSaranKunci();
@@ -4932,7 +4963,7 @@ function cbtMasuk(d) {
 }
 
 $('btnCbtMulai').onclick = function () {
-  if (cb.d && cb.d.hasil && (cb.d.hasil.tampil || cb.d.hasil.nilaiTampil)) { gambarHasilCbt(cb.d.hasil); return; }
+  if (!cb.modeUlang && cb.d && cb.d.hasil && (cb.d.hasil.tampil || cb.d.hasil.nilaiTampil)) { gambarHasilCbt(cb.d.hasil); return; }
   if (!fokusSiap()) {
     $('ciFokus').classList.add('belum');
     $('pesanCbt').className = 'pesan galat';
@@ -5003,7 +5034,7 @@ async function cbtMulai(otomatis) {
         const tunda = Math.round(Math.random() * 20);           // 500 peserta tidak membuat sesi pada detik yang sama
         for (let i = tunda; i > 0; i--) { tombol.textContent = 'Menyiapkan ruang ujian… ' + i; await tidur(1000); }
       }
-      const d = await api('cbtMulai', Object.assign({ ua: navigator.userAgent, dev: idPerangkat(), geo: geoPerangkat() }, kred));
+      const d = await api('cbtMulai', Object.assign({ ua: navigator.userAgent, dev: idPerangkat(), geo: geoPerangkat() }, kred, cb.modeUlang ? { ulangWriting: true } : {}));
       cbtSiapkan(d);
     });
   } catch (e) {
@@ -5022,6 +5053,7 @@ async function cbtMulai(otomatis) {
     }
     $('pesanCbt').className = 'pesan galat'; $('pesanCbt').textContent = e.message;
     if (e.kode === 'TERKUNCI') { $('btnCbtMulai').classList.add('sembunyi'); }
+    if (e.kode === 'ULANG') { cb.modeUlang = false; $('btnCbtMulai').textContent = 'Lihat hasil ujian'; }
   }
 }
 
@@ -5033,6 +5065,7 @@ function bahasaRuangUjian() {                       // TOAFL: antarmuka ruang uj
 }
 function bahasaKembali() { if (typeof aturBahasa !== 'function') return; const b = BHS.dipilih || 'id'; if (BHS.aktif !== b) aturBahasa(b, false); }
 function cbtSiapkan(d) {
+  cb.ulangW = !!d.ulangWriting; cb.modeUlang = false; cb.sesiTerakhir = d.sesiId;
   cb.sesi = d.sesiId; cb.soal = d.soal; cb.jawaban = d.jawaban || {}; cb.ragu = d.ragu || {}; cb.idx = 0; cb.mediaVer = '';
   cb.deadline = Date.now() + d.sisaDetik * 1000; cb.total = d.total || 0; cb.maks = typeof d.maks === 'number' ? d.maks : cb.maks;
   cb.subtes = d.subtes || null; cb.kirimAwal = !(d.ujian && d.ujian.kirimAwal === false); cb.lanjutJalan = false;
@@ -5047,7 +5080,8 @@ function cbtSiapkan(d) {
   sessionStorage.setItem('cbt_aktif', '1');
   const el = $('layarCbt');
   el.dataset.portal = cb.portal;
-  $('cbJudul').textContent = d.ujian.judul_test + (cb.subtes ? (EN() ? ' — Section ' : ' — Subtes ') + (cb.subtes.i + 1) + '/' + cb.subtes.n + ': ' + cb.subtes.nama : '');
+  $('cbJudul').textContent = d.ujian.judul_test + (cb.subtes ? (EN() ? ' — Section ' : ' — Subtes ') + (cb.subtes.i + 1) + '/' + cb.subtes.n + ': ' + cb.subtes.nama : '') +
+    (cb.ulangW ? (EN() ? ' — Writing retake (attempt 2 of 2)' : ' — Ulang Writing (percobaan ke-2 dari 2)') : '');
   $('cbNama').textContent = cb.d.siswa.nama + ' · ' + cb.d.siswa.nisn;
   $('cbLabelWaktu').textContent = T('sisa');
   $('cbSebelum').textContent = T('sebelum');
@@ -5176,13 +5210,22 @@ function gambarCbt() {
   $('cbRagu').textContent = cb.ragu[q.qid] ? T('batalRagu') : T('ragu');
   gambarNomorCbt();
   audioUntukSoal(q.qid);
+  if (bebasLuar()) { ['tiraiKunci', 'tiraiSS', 'tiraiViol'].forEach(id => { const t = $(id); if (t) t.classList.add('sembunyi'); }); }   // Speaking di website lain: semua tirai dibuka
 }
 
+/** Jumlah kata dengan aturan yang sama seperti server (kata = potongan berisi huruf/angka). */
+function jumlahKataTeks(t) { return String(t || '').trim().split(/\s+/).filter(w => /[A-Za-z0-9\u00C0-\u024F]/.test(w)).length; }
 function hitungKata() {
   const els = document.querySelectorAll('#cbSoal textarea.esai');
   if (!els.length || !$('cbKata')) return;
-  const n = Array.from(els).reduce((a, el) => a + (el.value.trim() ? el.value.trim().split(/\s+/).length : 0), 0);
-  $('cbKata').textContent = T('kata') + ': ' + n;
+  const n = Array.from(els).reduce((a, el) => a + jumlahKataTeks(el.value), 0);
+  const q = cb.soal && cb.soal[cb.idx], min = q && q.minKata;
+  $('cbKata').classList.toggle('kurang', !!min && n < min);
+  if (!min) { $('cbKata').textContent = T('kata') + ': ' + n; return; }
+  const en = EN(), kurang = min - n;
+  $('cbKata').innerHTML = teks(T('kata')) + ': <b>' + n + '</b> / ' + (en ? 'minimum ' : 'minimal ') + min +
+    (kurang > 0 ? ' — ' + (en ? kurang + ' more word' + (kurang > 1 ? 's' : '') + ' needed' : 'kurang ' + kurang + ' kata') +
+      (cb.ulangW ? (en ? ' (final attempt)' : ' (percobaan terakhir)') : '') : ' <span class="kata-cukup">✓</span>');
 }
 
 /* ===== PEMBARUAN GAMBAR LANGSUNG =====
@@ -5534,7 +5577,52 @@ async function unduhSertifikatSiswa(r) {
   }
   await cetakSertifikat([r], (jenisDokumenHasil(r.skema) === 'reportcard' ? 'Report card ' : 'Sertifikat ') + r.nama, ttd);
 }
+/* ---------- IELTS: info pengulangan Writing, sertifikat gabungan lintas-jadwal, hasil impor ---------- */
+function htmlEkstraHasil(h) {
+  if (!h) return '';
+  const en = EN();
+  let out = '';
+  const u = h.ulangWriting;
+  if (u) {
+    const baris = (u.tugas || []).map(t => `<tr><td>${teks(t.nama)}</td><td><b>${t.kata}</b> ${en ? 'words' : 'kata'}</td><td>${en ? 'min.' : 'min.'} ${t.min}</td>
+      <td class="${t.kurang ? 'tidak' : 'ya'}">${t.kurang ? (en ? 'below minimum' : 'di bawah minimal') : (en ? '✓ meets minimum' : '✓ memenuhi')}</td></tr>`).join('');
+    let ket = '', tombol = '';
+    if (u.aktif) ket = en ? 'Your Writing retake is in progress.' : 'Pengulangan Writing sedang berjalan.';
+    else if (u.boleh) {
+      ket = en ? `Your Writing is below the required word count. You may <b>retake Writing once</b> (attempt 2 of 2, ${u.menit} minutes, before ${teks(u.batas)}). Your first-attempt answers are kept and shown again so you can improve them. The second attempt is final.`
+        : `Jumlah kata Writing Anda di bawah ketentuan. Anda <b>boleh mengulang Writing 1 kali</b> (percobaan ke-2 dari 2, waktu ${u.menit} menit, paling lambat sebelum ${teks(u.batas)}). Jawaban percobaan pertama tetap tersimpan dan ditampilkan kembali sehingga dapat Anda perbaiki/lengkapi. Hasil percobaan ke-2 bersifat final.`;
+      tombol = `<div class="aksi"><button type="button" class="tombol" id="btnUlangWriting">✍ ${en ? 'Retake Writing (attempt 2)' : 'Kerjakan ulang Writing (percobaan ke-2)'}</button></div>`;
+    } else if (u.tutup) ket = en ? 'Your Writing is below the word count, but the test schedule has closed. Contact your teacher to use the retake.' : 'Jumlah kata Writing di bawah ketentuan, tetapi jadwal ujian sudah ditutup. Hubungi guru bila ingin memakai kesempatan mengulang.';
+    else if (u.coba >= 2) ket = en ? 'Writing has been taken twice. The second attempt is your final result.' : 'Writing sudah dikerjakan 2 kali. Hasil percobaan ke-2 adalah hasil final.';
+    else ket = en ? 'Your Writing meets the word count. This result is final.' : 'Jumlah kata Writing memenuhi ketentuan. Hasil ini final.';
+    out += `<div class="kartu blok kartu-ulang ${u.boleh ? '' : 'final'}"><h3 style="margin:0 0 6px">✍ Writing — ${en ? 'attempt' : 'percobaan'} ${u.coba} ${en ? 'of' : 'dari'} ${u.maks}</h3>
+      <p class="ket" style="margin:0">${en ? 'Minimum: Task 1 — 100 words, Task 2 — 150 words.' : 'Batas minimal: Task 1 — 100 kata, Task 2 — 150 kata.'}</p>
+      <table><thead><tr><th>Task</th><th>${en ? 'Words' : 'Jumlah kata'}</th><th>${en ? 'Required' : 'Batas'}</th><th>Status</th></tr></thead><tbody>${baris}</tbody></table>
+      <p class="ket" style="margin:6px 0 0">${ket}</p>${tombol}</div>`;
+  }
+  (h.sertGabung || []).forEach(g => {
+    out += `<div class="kartu blok kartu-gabung"><h3 style="margin:0 0 4px">🏅 ${teks(g.judul)} — ${en ? 'IELTS certificate (all skills)' : 'sertifikat IELTS gabungan'}</h3>
+      <div class="skor-g">${(g.skor || []).map(x => `<span>${teks(x[0])} <b>${isFinite(Number(x[1])) ? Number(x[1]).toFixed(1) : '-'}</b></span>`).join('')}
+        <span>Overall <b>${Number(g.overall).toFixed(1)}</b>${g.cefr ? ' · CEFR ' + teks(g.cefr) : ''}</span></div>
+      ${htmlLinkSertifikat({ urlSertifikat: g.urlSertifikat }, true)}</div>`;
+  });
+  if (h.impor) out += `<div class="kartu pengumuman"><p>${en ? 'This result was imported from your previous test.' : 'Hasil ini berasal dari tes sebelumnya (diimpor guru).'}</p></div>`;
+  return out;
+}
+function pasangEkstraHasil() { const b = $('btnUlangWriting'); if (b) b.onclick = mulaiUlangWriting; }
+/** Siswa memilih mengulang Writing: kembali ke layar petunjuk (aturan + mode fokus), lalu "Mulai ulang Writing". */
+function mulaiUlangWriting() {
+  if (!cb.d) return;
+  cb.d.hasil = cb.hasilTerakhir || cb.d.hasil;
+  cb.d.sesi = Object.assign({}, cb.d.sesi || {}, { id: cb.sesiTerakhir || (cb.d.sesi && cb.d.sesi.id) || '', status: 'Submitted' });
+  if (!(cb.d.hasil && cb.d.hasil.ulangWriting && cb.d.hasil.ulangWriting.boleh)) return;
+  cb.modeUlang = true;
+  try { if (cb.d.sesi.id) localStorage.removeItem('cbt_jw_' + cb.d.sesi.id); } catch (e) { }
+  cbtMasuk(cb.d);
+  window.scrollTo(0, 0);
+}
 function gambarHasilCbt(h, otomatis) {
+  cb.hasilTerakhir = h;
   layar('layarCbtHasil');
   $('chNama').textContent = cb.d.siswa.nama + ' · ' + cb.d.siswa.nisn;
   $('chInfo').textContent = cb.d.ujian.judul_test + ' · ' + cb.d.ujian.kategori_test;
@@ -5544,13 +5632,15 @@ function gambarHasilCbt(h, otomatis) {
   if (!h || (!h.tampil && !h.rapor)) {
     $('isiCbtHasil').innerHTML = `<div class="kartu blok" style="max-width:640px;margin:20px auto;text-align:center">
       <h2 style="margin:0 0 10px">${otomatis ? 'Waktu habis — jawaban terkirim' : 'Jawaban terkirim'}</h2>
-      <p class="ket" style="margin:0">${teks(h ? h.pesan : 'Terima kasih.')}</p></div>`;
+      <p class="ket" style="margin:0">${teks(h ? h.pesan : 'Terima kasih.')}</p></div>${htmlEkstraHasil(h)}`;
+    pasangEkstraHasil();
     return;
   }
   if (!h.tampil) {                                   // nilai tampil, pembahasan belum dibuka
     $('isiCbtHasil').innerHTML = `${otomatis ? '<div class="kartu pengumuman"><p>Waktu habis — jawaban Anda sudah terkirim otomatis.</p></div>' : ''}
       ${htmlRapor(h.rapor)}${h.esaiMenunggu ? '<div class="kartu pengumuman"><p>Sebagian jawaban dinilai guru; nilai akan diperbarui. Masuk kembali nanti dengan NISN dan token yang sama. Sertifikat/report card dapat diunduh setelah semua bagian dinilai.</p></div>' : ''}
-      <p class="ket" style="text-align:center">${teks(h.pesan || '')}</p>${tombolCetak}`;
+      <p class="ket" style="text-align:center">${teks(h.pesan || '')}</p>${tombolCetak}${htmlEkstraHasil(h)}`;
+    pasangEkstraHasil();
     if ($('btnCetakRapor')) $('btnCetakRapor').onclick = () => cetakRapor([htmlRapor(h.rapor)], 'Hasil ' + h.rapor.nama);
     if ($('btnSertifikat')) $('btnSertifikat').onclick = () => unduhSertifikatSiswa(h.rapor).catch(e => info('Sertifikat', e.message));
     return;
@@ -5579,7 +5669,7 @@ function gambarHasilCbt(h, otomatis) {
         : `<div class="isian-hasil ${['ESSAY', 'STUDI_KASUS', 'SPEAKING'].indexOf(r.tipe) >= 0 ? 'penuh' : ''}"><div><small>Jawaban Anda</small><b style="font-size:15px;white-space:pre-wrap">${teks(fmtJw(r, r.jawaban))}</b></div>${['ESSAY', 'STUDI_KASUS', 'SPEAKING'].indexOf(r.tipe) < 0 ? `<div><small>Kunci</small><b>${teks(String(r.kunci).split('|').join(' / '))}</b></div>` : ''}</div>`)}
     ${r.pembahasan ? `<div class="pembahasan"><b>Pembahasan</b>${teksR(r.pembahasan)}</div>` : ''}
   </div>`).join('');
-  $('isiCbtHasil').innerHTML = (h.rapor ? htmlRapor(h.rapor) + tombolCetak : '') + `
+  $('isiCbtHasil').innerHTML = htmlEkstraHasil(h) + (h.rapor ? htmlRapor(h.rapor) + tombolCetak : '') + `
     <div class="skor-panel ${h.rapor ? 'sembunyi' : ''}">
       <div><div class="label">${h.skala ? teks(h.skala.label) : 'Nilai'}</div>
         <div class="skor-angka">${h.skala ? teks(h.skala.tampil) : (h.nilai_persen === null ? '—' : h.nilai_persen)}</div>
@@ -5599,6 +5689,7 @@ function gambarHasilCbt(h, otomatis) {
     <div id="daftarCbt">${kartu}</div>`;
   if ($('btnCetakRapor')) $('btnCetakRapor').onclick = () => cetakRapor([htmlRapor(h.rapor)], 'Hasil ' + h.rapor.nama);
   if ($('btnSertifikat')) $('btnSertifikat').onclick = () => unduhSertifikatSiswa(h.rapor).catch(e => info('Sertifikat', e.message));
+  pasangEkstraHasil();
   $('saringCbt').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     $('saringCbt').querySelectorAll('button').forEach(x => x.classList.toggle('aktif', x === b));
@@ -5631,6 +5722,7 @@ function infoViolKunci() {
 }
 function laporViol(jenis, detail, diKunci) {
   if (!cb.sesi || cb.kirim || cb.habis) return;
+  if (bebasLuar()) return;                                    // soal Speaking di website lain: tidak pernah dicatat sebagai pelanggaran
   const kini = Date.now();
   if (kini - cb.violT < 2500) return;                    // satu kejadian dihitung sekali dalam 2,5 detik
   cb.violT = kini;
@@ -5655,7 +5747,7 @@ function laporViol(jenis, detail, diKunci) {
 /** Catatan kejadian yang tidak dihitung (diblokir/di bawah ambang): ikut terkirim pada simpan otomatis berikutnya.
  *  Dibatasi 40 per sesi & 1 per 4 detik untuk jenis yang sama, agar tidak membebani server. */
 function catatCbt(detail) {
-  if (!cb.sesi || cb.kirim || cb.habis) return;
+  if (!cb.sesi || cb.kirim || cb.habis || bebasLuar()) return;
   const kini = Date.now(), jenis = String(detail).replace(/[\d.,±]+/g, '#');
   cb.catatN = cb.catatN || 0; cb.catatT = cb.catatT || {};
   if (cb.catatN >= 40 || kini - (cb.catatT[jenis] || 0) < 4000) return;
@@ -5681,11 +5773,12 @@ $('vKembali').onclick = () => { $('tiraiViol').classList.add('sembunyi'); if (!f
 
 function pasangPengawasCbt() {
   if (pgCbt) return;
-  const larang = e => { e.preventDefault(); laporViol('COPY_PASTE', e.type); };
+  const larang = e => { if (bebasLuar()) return; e.preventDefault(); laporViol('COPY_PASTE', e.type); };
   const adaPilihan = () => { try { return !!String(window.getSelection ? window.getSelection() : '').trim(); } catch (e) { return false; } };
   // salin/potong teks jawaban sendiri: boleh. Di luar kotak jawaban: diblokir; dihitung bila ada teks soal yang benar-benar tersalin
   // (sensitivitas Tinggi ke atas: selalu dihitung). Pintasan tanpa teks terpilih (mis. kebiasaan menekan Cmd+C di iPad + keyboard) hanya dicatat.
   const salinCek = e => {
+    if (bebasLuar()) return;                                     // Speaking di website lain: salin/tempel bebas
     if (salinSendiri(e)) { e.preventDefault(); return; }       // teks jawaban sendiri: diblokir juga, tetapi tidak dihitung
     if (sens().pintasan || adaPilihan()) { larang(e); return; }
     e.preventDefault(); catatKunci('Pintasan ' + e.type + ' tanpa teks terpilih (diblokir, tidak dihitung)');
@@ -5693,14 +5786,16 @@ function pasangPengawasCbt() {
   // tempel teks dari luar ke kotak jawaban: SELALU pelanggaran. Menempel di luar kotak jawaban tidak memasukkan apa pun → hanya dicatat
   // (dihitung pada sensitivitas Tinggi ke atas).
   const tempelCek = e => {
+    if (bebasLuar()) return;
     if (tempelSendiri(e)) { e.preventDefault(); return; }
     if (diKotakJawaban(e.target) || sens().tempelLuarKotak) { larang(e); return; }
     e.preventDefault(); catatKunci('Menempel di luar kotak jawaban (diblokir, tidak dihitung)');
   };
   // klik kanan / tekan lama / seret: cukup dicegah (menunya tidak muncul), BUKAN pelanggaran — sering tidak sengaja (touchpad, tablet)
-  const cegahSaja = e => { e.preventDefault(); };
+  const cegahSaja = e => { if (bebasLuar()) return; e.preventDefault(); };
   // seret-lepas: teks milik siswa sendiri (dari kotak jawabannya) tidak dihitung; teks/berkas dari luar = pelanggaran
   const jatuhCek = e => {
+    if (bebasLuar()) return;
     e.preventDefault();
     let t = '', nBerkas = 0;
     try { t = ((e.dataTransfer && e.dataTransfer.getData('text')) || '').trim(); nBerkas = (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) || 0; } catch (er) { }
@@ -5726,6 +5821,7 @@ function pasangPengawasCbt() {
   pgCbt = {
     salin: salinCek, tempel: tempelCek, potong: salinCek, kanan: cegahSaja, seret: cegahSaja, jatuh: jatuhCek, seretAtas: cegahSaja,
     tombol: e => {
+      if (bebasLuar()) return;                                    // Speaking di website lain: pintasan tidak diawasi
       const k = (e.key || '').toLowerCase();
       // di kotak jawaban: pilih semua/salin/potong/tempel teks sendiri diperbolehkan (tempel dinilai oleh event paste)
       if ((e.ctrlKey || e.metaKey) && ['a', 'c', 'x', 'v'].indexOf(k) >= 0 && diKotakJawaban(e.target)) return;
@@ -5759,7 +5855,7 @@ function pasangPengawasCbt() {
       pgCbt.hUkuran = setTimeout(() => { if (pgCbt && sempit() && !bebasLuar() && Date.now() - tLebar >= 5000) { tLebar = Date.now(); laporViol('MULTITASK', 'Layar terbagi / jendela diperkecil'); } }, sens().terbagi);
     },
     layarDua: () => {                                       // layar kedua/mirror/proyektor dihitung sekali per sesi (tidak berulang saat muat ulang)
-      if (!cb.deteksiLayar || !cb.sesi) return;              // saklar admin: mis. lab memang memakai proyektor → deteksi dimatikan
+      if (!cb.deteksiLayar || !cb.sesi || bebasLuar()) return;  // saklar admin: mis. lab memang memakai proyektor → deteksi dimatikan
       try { if (localStorage.getItem('cbt_dua_' + cb.sesi)) return; } catch (e) { }
       // isExtended = layar diperluas/mirror (Windows/Chromium). Safari/iPad: undefined → tidak ada deteksi sama sekali (nol salah-tuduh).
       if (!(window.screen && window.screen.isExtended)) return;
@@ -5852,4 +5948,4 @@ function lepasPengawasCbt() {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Index · 547128 -->
+<!-- AKHIR BERKAS Index · 556513 -->
