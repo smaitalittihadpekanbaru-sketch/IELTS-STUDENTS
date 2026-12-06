@@ -461,6 +461,11 @@ body:has(#layarMasuk.sembunyi) #pilihBahasaApung{display:none}
 .kartu-ulang{max-width:760px;margin:16px auto;border-left:5px solid #B7791F}.kartu-ulang.final{border-left-color:var(--benar)}
 .kartu-ulang table{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}.kartu-ulang td,.kartu-ulang th{padding:6px 8px;border-bottom:1px solid var(--garis);text-align:left}
 .kartu-ulang .tidak{color:#B4302B;font-weight:700}.kartu-ulang .ya{color:var(--benar);font-weight:700}
+.kartu-spk{max-width:760px;margin:16px auto;border-left:5px solid #2B6CB0}.kartu-spk.ok{border-left-color:var(--benar)}
+.kartu-spk .spkh-isi{display:grid;gap:8px;max-width:520px;margin-top:10px}.kartu-spk .spkh-isi label{font-weight:700;font-size:13.5px}
+.kartu-spk select,.kartu-spk input[type=text]{font:inherit;padding:9px 10px;border:1px solid var(--garis);border-radius:8px;background:#fff}
+.kartu-spk .luar-pratinjau{max-width:100%;max-height:260px;border:1px solid var(--garis);border-radius:8px;object-fit:contain;background:#fff}
+.kartu-spk .st{margin:6px 0;font-weight:700}.kartu-spk .st.belum{color:#B4302B}.kartu-spk .st.sudah{color:var(--benar)}
 .kartu-gabung{max-width:760px;margin:16px auto;border-left:5px solid var(--benar)}.kartu-gabung .skor-g{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .kartu-gabung .skor-g span{border:1px solid var(--garis);border-radius:10px;padding:6px 10px;font-size:13px}.kartu-gabung .skor-g b{font-size:15px}
 .tf-pilih{display:flex;gap:10px;flex-wrap:wrap}
@@ -4911,7 +4916,7 @@ function cbtMasuk(d) {
     : aturViol + '. Setiap pelanggaran memunculkan peringatan dan dilaporkan ke pengawas.';
   $('ciAturanWaktu').classList.toggle('sembunyi', d.ujian.kirimAwal !== false);
   $('ciAturanSubtes').classList.toggle('sembunyi', !(d.ujian.subtes && d.ujian.subtes.length));
-  $('ciRincian').innerHTML = `<span>Jumlah soal</span><b>${d.ujian.jumlah_soal}</b><span>Durasi</span><b>${d.ujian.durasi_menit} menit</b>
+  $('ciRincian').innerHTML = `<span>Jumlah soal</span><b>${d.ujian.jumlah_soal}</b><span>Durasi</span><b>${d.ujian.ikutJadwal ? (EN() ? 'follows the schedule (send any time before it closes)' : 'mengikuti jadwal (kirim kapan saja sebelum ditutup)') : d.ujian.durasi_menit + ' menit'}</b>
     <span>Jadwal</span><b>${teks(d.ujian.mulai_tampil)} – ${teks(d.ujian.selesai_tampil)}</b>` +
     (d.ujian.subtes && d.ujian.subtes.length ? `<span>Subtes berurutan</span><b>${d.ujian.subtes.map((t, i) => (i + 1) + '. ' + teks(t.nama) + ' — ' + t.jumlah + ' soal, ' + t.menit + ' menit').join('<br>')}</b>`
       : (d.ujian.bagian.length ? `<span>Bagian</span><b>${d.ujian.bagian.map(teks).join(', ')}</b>` : '')) +
@@ -5081,7 +5086,8 @@ function cbtSiapkan(d) {
   const el = $('layarCbt');
   el.dataset.portal = cb.portal;
   $('cbJudul').textContent = d.ujian.judul_test + (cb.subtes ? (EN() ? ' — Section ' : ' — Subtes ') + (cb.subtes.i + 1) + '/' + cb.subtes.n + ': ' + cb.subtes.nama : '') +
-    (cb.ulangW ? (EN() ? ' — Writing retake (attempt 2 of 2)' : ' — Ulang Writing (percobaan ke-2 dari 2)') : '');
+    (cb.ulangW ? (EN() ? ' — Writing retake (attempt 2 of 2)' : ' — Ulang Writing (percobaan ke-2 dari 2)') : '') +
+    (d.bukaSpeaking ? (EN() ? ' — Speaking reopened by teacher' : ' — Speaking dibuka kembali oleh guru') : '');
   $('cbNama').textContent = cb.d.siswa.nama + ' · ' + cb.d.siswa.nisn;
   $('cbLabelWaktu').textContent = T('sisa');
   $('cbSebelum').textContent = T('sebelum');
@@ -5607,8 +5613,75 @@ function htmlEkstraHasil(h) {
       ${htmlLinkSertifikat({ urlSertifikat: g.urlSertifikat }, true)}</div>`;
   });
   if (h.impor) out += `<div class="kartu pengumuman"><p>${en ? 'This result was imported from your previous test.' : 'Hasil ini berasal dari tes sebelumnya (diimpor guru).'}</p></div>`;
+  if (h.speakingLuar) { SPKH.info = h.speakingLuar; out = htmlKartuSpk(h.speakingLuar) + out; }
   return out;
 }
+/* ---------- Speaking di website lain: kirim / ganti band + screenshot setelah ujian terkirim ---------- */
+const SPKH = { info: null, band: {}, catatan: {}, berkas: {}, kirim: {}, galat: '' };
+function htmlKartuSpk(sp) {
+  if (!sp || !sp.item || !sp.item.length) return '';
+  const en = EN(), semua = sp.item.every(i => i.band !== null && i.band !== undefined);
+  const isi = sp.item.map((it, n) => {
+    const ada = it.band !== null && it.band !== undefined;
+    const pilih = SPKH.band[it.qid] !== undefined ? SPKH.band[it.qid] : (ada ? String(it.band) : '');
+    const nilai = []; for (let v = 0; v <= (it.maks || 9) + 1e-9; v += 0.5) nilai.push(Math.round(v * 10) / 10);
+    const st = ada ? `<p class="st sudah">✓ ${en ? 'Sent' : 'Terkirim'}: ${en ? 'score' : 'nilai'} ${Number(it.band).toFixed(1)}${it.waktu ? ' · ' + teks(it.waktu) : ''}</p>`
+      : `<p class="st belum">⚠ ${en ? 'No Speaking result has been sent yet.' : 'Hasil Speaking belum terkirim.'}</p>`;
+    if (!sp.boleh) return (sp.item.length > 1 ? `<b>Speaking ${n + 1}</b>` : '') + st;
+    return (sp.item.length > 1 ? `<b>Speaking ${n + 1}</b>` : '') + st + `<div class="spkh-isi" data-q="${teks(it.qid)}">
+      <a class="tombol netral" href="${teks(it.url)}" target="_blank" rel="noopener">🔗 ${en ? 'Open the Speaking test' : 'Buka tes Speaking'}</a>
+      <label>${en ? 'Your score on the website' : 'Nilai Anda di website'}</label>
+      <select class="spkh-band" data-q="${teks(it.qid)}"><option value="">— ${en ? 'choose your score' : 'pilih nilai'} —</option>${nilai.map(v => `<option value="${v}" ${String(v) === String(pilih) ? 'selected' : ''}>${v.toFixed(1)}</option>`).join('')}</select>
+      <label>${en ? 'Screenshot of your result' : 'Screenshot hasil tes'}</label>
+      <label class="tombol netral">📷 ${SPKH.berkas[it.qid] ? (en ? 'Change screenshot' : 'Ganti screenshot') : (en ? 'Choose screenshot' : 'Pilih screenshot')}<input type="file" class="spkh-berkas" data-q="${teks(it.qid)}" accept="image/*" style="display:none"></label>
+      ${SPKH.berkas[it.qid] ? `<img class="luar-pratinjau" src="${SPKH.berkas[it.qid].url}" alt="Screenshot">` : ''}
+      <label>${en ? 'Notes (optional)' : 'Catatan (opsional)'}</label>
+      <input type="text" class="spkh-catatan" data-q="${teks(it.qid)}" maxlength="300" value="${teks(SPKH.catatan[it.qid] !== undefined ? SPKH.catatan[it.qid] : (it.catatan || ''))}">
+      <button type="button" class="tombol spkh-kirim" data-q="${teks(it.qid)}" ${SPKH.kirim[it.qid] ? 'disabled' : ''}>${SPKH.kirim[it.qid] ? (en ? 'Sending…' : 'Mengirim…') : (ada ? (en ? 'Send again (replace)' : 'Kirim ulang (mengganti)') : (en ? 'Send Speaking result' : 'Kirim hasil Speaking'))}</button></div>`;
+  }).join('');
+  const ket = sp.boleh
+    ? (en ? `You can still send or replace your Speaking result until <b>${teks(sp.batas)}</b>, even though your test has been submitted.`
+      : `Anda masih dapat mengirim atau mengganti hasil Speaking sampai <b>${teks(sp.batas)}</b>, walaupun ujian sudah terkirim.`)
+    : (semua ? (en ? 'The schedule has closed. Your Speaking result is recorded.' : 'Jadwal sudah ditutup. Hasil Speaking Anda sudah tercatat.')
+      : (en ? 'The schedule has closed. Contact your teacher to reopen Speaking.' : 'Jadwal sudah ditutup. Hubungi guru agar Speaking dibuka kembali.'));
+  return `<div class="kartu blok kartu-spk ${semua ? 'ok' : ''}" id="kartuSpkLuar"><h3 style="margin:0 0 4px">🎙 Speaking</h3>
+    <p class="ket" style="margin:0">${ket}</p>${isi}
+    ${SPKH.galat ? `<div class="pesan galat" style="display:block;margin-top:10px">${teks(SPKH.galat)}</div>` : ''}</div>`;
+}
+function gambarKartuSpk() { const el = $('kartuSpkLuar'); if (el && SPKH.info) el.outerHTML = htmlKartuSpk(SPKH.info); }
+async function kirimSpkHasil(qid) {
+  const en = EN(), sp = SPKH.info; if (!sp) return;
+  const it = sp.item.filter(i => i.qid === qid)[0] || {};
+  const b = SPKH.band[qid] !== undefined ? SPKH.band[qid] : (it.band !== null && it.band !== undefined ? String(it.band) : '');
+  SPKH.galat = '';
+  if (b === '') { SPKH.galat = en ? 'Choose the score you obtained on the website.' : 'Pilih nilai yang Anda peroleh di website.'; return gambarKartuSpk(); }
+  const f = SPKH.berkas[qid];
+  if (!f) { SPKH.galat = en ? 'Upload a screenshot of your result.' : 'Unggah screenshot hasil tes Anda.'; return gambarKartuSpk(); }
+  SPKH.kirim[qid] = true; gambarKartuSpk();
+  try {
+    const d = await api('cbtRekam', { sesiId: sp.sesiId, qid: qid, mime: f.mime, data: f.data, band: b, catatan: SPKH.catatan[qid] || '' }, { coba: 6, batasMs: 120000, diam: true });
+    delete SPKH.berkas[qid]; delete SPKH.band[qid];
+    kabar(en ? 'Speaking result sent.' : 'Hasil Speaking terkirim. Nilai diperbarui.');
+    if (d.hasil) {
+      cb.hasilTerakhir = d.hasil; if (cb.d) cb.d.hasil = d.hasil;
+      SPKH.info = d.hasil.speakingLuar || SPKH.info;
+      if (layarPenjaga() === 'layarCbtHasil') { delete SPKH.kirim[qid]; return gambarHasilCbt(d.hasil); }
+    }
+  } catch (e) { SPKH.galat = e.message; }
+  delete SPKH.kirim[qid]; gambarKartuSpk();
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.spkh-kirim'); if (b) kirimSpkHasil(b.dataset.q); });
+document.addEventListener('change', async e => {
+  const t = e.target; if (!t || !t.classList) return;
+  if (t.classList.contains('spkh-band')) { SPKH.band[t.dataset.q] = t.value; return; }
+  if (t.classList.contains('spkh-berkas')) {
+    const f = t.files[0]; if (!f) return;
+    if (f.size > 20 * 1024 * 1024) { SPKH.galat = EN() ? 'The image is larger than 20 MB.' : 'Gambar lebih dari 20 MB.'; return gambarKartuSpk(); }
+    try { SPKH.berkas[t.dataset.q] = await kompresGambar(f); SPKH.galat = ''; } catch (er) { SPKH.galat = er.message; }
+    gambarKartuSpk();
+  }
+});
+document.addEventListener('input', e => { const t = e.target; if (t && t.classList && t.classList.contains('spkh-catatan')) SPKH.catatan[t.dataset.q] = t.value; });
 function pasangEkstraHasil() { const b = $('btnUlangWriting'); if (b) b.onclick = mulaiUlangWriting; }
 /** Siswa memilih mengulang Writing: kembali ke layar petunjuk (aturan + mode fokus), lalu "Mulai ulang Writing". */
 function mulaiUlangWriting() {
@@ -5948,4 +6021,4 @@ function lepasPengawasCbt() {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Index · 556513 -->
+<!-- AKHIR BERKAS Index · 563494 -->
