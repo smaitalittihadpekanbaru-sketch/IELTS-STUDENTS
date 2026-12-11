@@ -608,7 +608,12 @@ body.sedang-cetak #areaCetak .halaman-cetak>.sertifikat{margin:0;flex:none}
 .sertifikat .sr-ttd{font-size:3.2mm;display:flex;flex-direction:column;align-items:center;gap:.5mm}
 .sertifikat .sr-ttd{--sk:1}
 /* ukuran tanda tangan dapat diatur (50–200%): kotak & gambar ikut membesar/mengecil; halaman tetap pas satu lembar */
-.sertifikat .sr-garis-ttd{height:calc(16mm * var(--skk, var(--sk)));display:flex;align-items:flex-end;justify-content:center;margin-bottom:calc(-1.5mm * var(--skk, var(--sk)))}
+.sertifikat .sr-garis-ttd{height:calc(19mm * var(--skk, var(--sk)));display:flex;align-items:flex-end;justify-content:center;margin-bottom:calc(-1.5mm * var(--skk, var(--sk)))}
+.sertifikat .sr-ttd-qr{display:flex;flex-direction:column;align-items:center;gap:.3mm;margin-bottom:2.2mm}
+.sertifikat .sr-ttd-qr svg,.sertifikat .sr-ttd-qr img{width:calc(14.5mm * var(--sk));height:calc(14.5mm * var(--sk));display:block;mix-blend-mode:normal}
+.sertifikat .sr-ttd-qr small{font-size:2.1mm;color:#43556B;line-height:1.1}
+.sertifikat .sr-nomor b.sr-surat{white-space:normal;max-width:40mm;overflow-wrap:anywhere}
+.sertifikat .sr-qr small.sr-validator{margin-top:.8mm;color:#14202E;font-family:ui-monospace,Consolas,monospace;font-size:2.4mm;overflow-wrap:anywhere}
 .sertifikat .sr-garis-ttd img{max-height:calc(16mm * var(--sk));max-width:calc(55mm * var(--sk));object-fit:contain;mix-blend-mode:multiply}
 .sertifikat .sr-ttd b{border-bottom:.3mm solid #14202E;padding:0 4mm .4mm;min-width:55mm;display:inline-block}.sertifikat .sr-ttd small{font-size:2.6mm;color:#43556B}
 .sertifikat .sr-catatan{font-size:2.3mm;color:#8494A7;margin-top:2.5mm}
@@ -3109,6 +3114,10 @@ function kertasCetak() { let k = 'A4'; try { k = localStorage.getItem('kertas_ce
 /** Ukuran kotak halaman (mm): area cetak dikurangi cadangan 2–3 mm agar pembulatan peramban tidak memunculkan halaman kosong. */
 function _kotakCetak(k, orientasi) {
   const p = KERTAS_CETAK[k], lanskap = orientasi === 'landscape';
+  if (lanskap) {   // sertifikat / report card: halaman tanpa margin peramban; lembar ditempatkan mutlak → margin M sama persis kiri = kanan = atas = bawah
+    const W = p.h, H = p.w, M = marginSertifikat();
+    return { w: W, h: H - 1, margin: 0, page: W + 'mm ' + H + 'mm', sert: { W: W, H: H, M: M, w: W - 2 * M, h: H - 2 * M } };
+  }
   const m = lanskap ? 7 : 10;                                              // margin halaman (mm)
   const W = lanskap ? p.h : p.w, H = lanskap ? p.w : p.h;
   // ukuran ditulis eksplisit "lebar tinggi" (gabungan ukuran mm + kata orientasi tidak sah dan diabaikan peramban)
@@ -3150,8 +3159,12 @@ function _gayaCetak(kotak) {
   let g = document.getElementById('gayaCetakHalaman');
   if (!g) { g = document.createElement('style'); g.id = 'gayaCetakHalaman'; document.head.appendChild(g); }
   g.textContent = '@media print{@page{size:' + kotak.page + ';margin:' + kotak.margin + 'mm}}' +
-    'body.sedang-cetak #areaCetak .halaman-cetak{width:' + kotak.w + 'mm;height:' + kotak.h + 'mm}';
+    'body.sedang-cetak #areaCetak .halaman-cetak{width:' + kotak.w + 'mm;height:' + kotak.h + 'mm}' +
+    (kotak.sert ? 'body.sedang-cetak #areaCetak .halaman-cetak{display:block;overflow:visible}' +
+      'body.sedang-cetak #areaCetak .halaman-cetak>.sertifikat{position:absolute;left:' + kotak.sert.M + 'mm;top:' + kotak.sert.M + 'mm;width:' + kotak.sert.w + 'mm;height:' + kotak.sert.h + 'mm;margin:0}' : '');
 }
+/** Margin cetak sertifikat (mm) — sama di keempat sisi; diatur admin (tab Sertifikat → Identitas). */
+function marginSertifikat() { const v = Number(CETAK.marginSert); return isFinite(v) && v >= 0 && v <= 20 ? v : 8; }
 function tutupCetak() {
   document.body.classList.remove('sedang-cetak', 'cetak-sertifikat');
   const el = document.getElementById('areaCetak'); if (el) el.innerHTML = '';
@@ -3167,13 +3180,14 @@ async function _tampilCetak(cetakSekarang) {
   const bisaExcel = !!CETAK.excel || typeof muatPustaka === 'function';
   el.innerHTML = `<div class="bilah-cetak"><b>Pratinjau cetak · ${CETAK.daftar.length} halaman</b>
       <span class="bc-kertas">Kertas: ${pilih}</span>
-      <button type="button" class="bc-cetak">🖨 Cetak</button><button type="button" class="bc-pdf">⬇ Unduh PDF</button>${bisaExcel ? '<button type="button" class="bc-excel">⬇ Unduh Excel</button>' : ''}
+      <button type="button" class="bc-cetak">🖨 Cetak</button><button type="button" class="bc-pdf">⬇ Unduh PDF</button>${kotak.sert ? '<button type="button" class="bc-png">🖼 Unduh gambar (PNG)</button>' : ''}${bisaExcel ? '<button type="button" class="bc-excel">⬇ Unduh Excel</button>' : ''}
       <button type="button" class="tutup-cetak">✕ Tutup</button><span class="bc-status"></span>
-      <small>Di dialog cetak pilih ukuran kertas <b>${KERTAS_CETAK[k].nama}</b>, tata letak <b>${CETAK.orientasi === 'landscape' ? 'Lanskap' : 'Potret'}</b>, margin <b>Default</b>, skala <b>100%</b>. Setiap lembar dijamin pas satu halaman.</small></div>` +
+      <small>Di dialog cetak pilih ukuran kertas <b>${KERTAS_CETAK[k].nama}</b>, tata letak <b>${CETAK.orientasi === 'landscape' ? 'Lanskap' : 'Potret'}</b>, margin <b>Default</b>, skala <b>100%</b>. ${kotak.sert ? 'Margin lembar ' + kotak.sert.M + ' mm sama di keempat sisi; matikan <b>Header dan footer</b>.' : 'Setiap lembar dijamin pas satu halaman.'}</small></div>` +
     CETAK.daftar.map(hh => `<div class="halaman-cetak">${hh}</div>`).join('');
   el.querySelector('.tutup-cetak').onclick = tutupCetak;
   el.querySelector('.bc-cetak').onclick = () => window.print();
   el.querySelector('.bc-pdf').onclick = () => unduhPdfCetak().catch(e => { const st = el.querySelector('.bc-status'); if (st) st.textContent = '⚠ ' + e.message; });
+  if (el.querySelector('.bc-png')) el.querySelector('.bc-png').onclick = () => unduhGambarCetak().catch(e => { const st = el.querySelector('.bc-status'); if (st) st.textContent = '⚠ ' + e.message; });
   if (el.querySelector('.bc-excel')) el.querySelector('.bc-excel').onclick = () => unduhExcelCetak().catch(e => { const st = el.querySelector('.bc-status'); if (st) st.textContent = '⚠ ' + e.message; });
   el.querySelectorAll('[data-kertas]').forEach(b => b.onclick = () => { try { localStorage.setItem('kertas_cetak', b.dataset.kertas); } catch (e) { } _tampilCetak(true); });
   document.body.classList.add('sedang-cetak');
@@ -3233,6 +3247,43 @@ async function _muatSkripCetak(daftar, cek) {
   throw new Error('Pustaka PDF tidak dapat dimuat (periksa koneksi internet). Gunakan tombol Cetak → Simpan sebagai PDF.');
 }
 function _namaBerkasCetak(ext) { return String(document.title || 'Dokumen').replace(/[^\w\- ]+/g, ' ').trim().replace(/\s+/g, '_').slice(0, 90) + '.' + ext; }
+/** Unduh setiap lembar sertifikat sebagai gambar PNG seukuran kertas (±200 dpi) — 1 lembar: PNG langsung; banyak: file ZIP. */
+async function unduhGambarCetak() {
+  const el = document.getElementById('areaCetak'); if (!el) return;
+  const st = el.querySelector('.bc-status'), b = el.querySelector('.bc-png');
+  const lapor = t => { if (st) st.textContent = t; };
+  if (b) b.disabled = true;
+  try {
+    lapor('Menyiapkan gambar…');
+    await _muatSkripCetak(_PUSTAKA_PDF.html2canvas, () => !!window.html2canvas);
+    const hal = Array.from(el.querySelectorAll('.halaman-cetak')), k = kertasCetak(), kotak = _kotakCetak(k, CETAK.orientasi);
+    const PX = 200 / 25.4, Wp = Math.round(kotak.sert.W * PX), Hp = Math.round(kotak.sert.H * PX);
+    const berkas = [];
+    document.body.classList.add('buat-pdf');
+    try {
+      for (let i = 0; i < hal.length; i++) {
+        lapor('Membuat gambar… ' + (i + 1) + '/' + hal.length);
+        const skala = Wp / hal[i].offsetWidth;
+        const kanvas = await window.html2canvas(hal[i], { scale: skala, backgroundColor: '#ffffff', useCORS: true, logging: false,
+          onclone: d => { const h = d.querySelectorAll('.halaman-cetak')[i]; if (h) { h.style.boxShadow = 'none'; h.style.margin = '0'; } } });
+        const kv = document.createElement('canvas'); kv.width = Wp; kv.height = Hp;            // kanvas tepat seukuran kertas (sisa bawah 1 mm diisi putih)
+        const g = kv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, Wp, Hp); g.drawImage(kanvas, 0, 0, Wp, Math.round(kanvas.height * Wp / kanvas.width));
+        const blob = await new Promise(r => kv.toBlob(r, 'image/png'));
+        const sr = hal[i].querySelector('.sertifikat'), nm = (sr && sr.querySelector('.sr-nama') ? sr.querySelector('.sr-nama').textContent : '') || (sr && sr.querySelector('.rc-identitas b') ? sr.querySelector('.rc-identitas b').textContent : '') || ('lembar_' + (i + 1));
+        berkas.push({ nama: String(i + 1).padStart(2, '0') + '_' + nm.trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '_').slice(0, 60) + '.png', blob: blob });
+        await new Promise(r => setTimeout(r, 0));
+      }
+    } finally { document.body.classList.remove('buat-pdf'); }
+    const unduh = (blob, nama) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); };
+    if (berkas.length === 1) unduh(berkas[0].blob, _namaBerkasCetak('png'));
+    else {
+      await _muatSkripCetak(['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'], () => !!window.JSZip);
+      const zip = new window.JSZip(); berkas.forEach(f => zip.file(f.nama, f.blob));
+      unduh(await zip.generateAsync({ type: 'blob' }), _namaBerkasCetak('zip'));
+    }
+    lapor('✓ ' + berkas.length + ' gambar diunduh (' + KERTAS_CETAK[k].nama + ' lanskap, margin ' + kotak.sert.M + ' mm).');
+  } finally { if (b) b.disabled = false; }
+}
 async function unduhPdfCetak() {
   const el = document.getElementById('areaCetak'); if (!el) return;
   const st = el.querySelector('.bc-status'), b = el.querySelector('.bc-pdf');
@@ -3254,7 +3305,8 @@ async function unduhPdfCetak() {
         onclone: d => { const h = d.querySelectorAll('.halaman-cetak')[i]; if (h) { h.style.boxShadow = 'none'; h.style.margin = '0'; } } });
       if (i) pdf.addPage([p.w, p.h], lanskap ? 'landscape' : 'portrait');
       // posisi sama persis dengan hasil cetak (margin atas = margin halaman, tengah mendatar) → depan & belakang sejajar saat dicetak skala 100%
-      pdf.addImage(kanvas.toDataURL('image/jpeg', 0.93), 'JPEG', (W - kotak.w) / 2, kotak.margin, kotak.w, kotak.h, undefined, 'FAST');
+      if (kotak.sert) pdf.addImage(kanvas.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, kotak.w, kotak.h, undefined, 'FAST');   // lembar penuh: margin sama di keempat sisi
+      else pdf.addImage(kanvas.toDataURL('image/jpeg', 0.93), 'JPEG', (W - kotak.w) / 2, kotak.margin, kotak.w, kotak.h, undefined, 'FAST');
       await new Promise(r => setTimeout(r, 0));
     }
     } finally { document.body.classList.remove('buat-pdf'); }
@@ -3343,17 +3395,17 @@ const PERAN_TTD_KLIEN = { administrator: ['Administrator', 'Administrator'], gur
 /** Teks sertifikat & report card dalam 3 bahasa. */
 const TEKS_SERT = {
   id: { menerangkan: 'Dengan ini menerangkan bahwa', nisn: 'NISN', kelas: 'Kelas', mengikuti: (j, m, t) => `telah mengikuti <b>${j}</b>${m ? ' (' + m + ')' : ''} pada <b>${t}</b> dengan hasil sebagai berikut.`,
-    nomor: 'Nomor', dok: 'sertifikat', verif: 'Verifikasi', pindai: d => 'Pindai kode QR untuk memeriksa keaslian ' + d + ' ini.', nomorPendek: 'Nomor: ', kepala: 'Kepala Sekolah',
+    nomor: 'Nomor', dok: 'sertifikat', verif: 'Verifikasi', pindai: d => 'Pindai kode QR untuk memeriksa keaslian ' + d + ' ini.', nomorPendek: 'Nomor: ', surat: 'No. surat', validator: 'No. validasi', ttdQr: 'Ditandatangani secara elektronik', kepala: 'Kepala Sekolah',
     nip: 'NIP/NIY ', ttd: 'Tanda tangan', logo: 'Logo YKPI Al-Ittihad', maks: 'maks. ', total: 'Nilai Akhir', totalSkor: 'Skor Total', band: 'Overall Band', huruf: 'Nilai huruf ',
     tuntas: k => 'Tuntas (KKM ' + k + ')', perkiraan: ' (perkiraan)', catatan: 'Sertifikat diterbitkan sekolah berdasarkan hasil tes berbasis komputer.',
     simulasi: 'Sertifikat tes simulasi ini diterbitkan sekolah untuk latihan dan pemetaan kemampuan; bukan sertifikat resmi lembaga penyelenggara tes internasional.' },
   en: { menerangkan: 'This is to certify that', nisn: 'Student ID (NISN)', kelas: 'Class', mengikuti: (j, m, t) => `has taken the <b>${j}</b>${m ? ' (' + m + ')' : ''} on <b>${t}</b> and achieved the following results.`,
-    nomor: 'Certificate No.', dok: 'certificate', verif: 'Verification', pindai: d => 'Scan the QR code to verify the authenticity of this ' + d + '.', nomorPendek: 'No. ', kepala: 'Principal',
+    nomor: 'Certificate No.', dok: 'certificate', verif: 'Verification', pindai: d => 'Scan the QR code to verify the authenticity of this ' + d + '.', nomorPendek: 'No. ', surat: 'Letter No.', validator: 'Validation No.', ttdQr: 'Electronically signed', kepala: 'Principal',
     nip: 'Employee ID ', ttd: 'Signature', logo: 'YKPI Al-Ittihad logo', maks: 'max. ', total: 'Final Score', totalSkor: 'Total Score', band: 'Overall Band', huruf: 'Letter grade ',
     tuntas: k => 'Passed (minimum score ' + k + ')', perkiraan: ' (estimated)', catatan: 'This certificate is issued by the school based on the results of a computer-based test.',
     simulasi: 'This simulation test certificate is issued by the school for practice and proficiency mapping purposes only; it is not an official certificate of the international test provider.' },
   ar: { menerangkan: 'تشهد المدرسة بأنّ', nisn: 'الرقم الوطني للطالب (NISN)', kelas: 'الصف', mengikuti: (j, m, t) => `قد شارك في <b>${j}</b>${m ? ' (' + m + ')' : ''} بتاريخ <b>${t}</b> وحصل على النتائج الآتية.`,
-    nomor: 'رقم الشهادة', dok: 'الشهادة', verif: 'التحقق', pindai: d => 'امسح رمز QR للتحقق من صحة هذه ' + d + '.', nomorPendek: 'الرقم: ', kepala: 'مدير المدرسة',
+    nomor: 'رقم الشهادة', dok: 'الشهادة', verif: 'التحقق', pindai: d => 'امسح رمز QR للتحقق من صحة هذه ' + d + '.', nomorPendek: 'الرقم: ', surat: 'رقم الخطاب', validator: 'رقم التحقق', ttdQr: 'موقّع إلكترونيًا', kepala: 'مدير المدرسة',
     nip: 'الرقم الوظيفي ', ttd: 'التوقيع', logo: 'شعار مؤسسة الاتحاد', maks: 'الحد الأقصى ', total: 'الدرجة النهائية', totalSkor: 'الدرجة الكلية', band: 'الدرجة الإجمالية', huruf: 'التقدير ',
     tuntas: k => 'ناجح (الحد الأدنى ' + k + ')', perkiraan: ' (تقديري)', catatan: 'صدرت هذه الشهادة من المدرسة بناءً على نتائج الاختبار الإلكتروني.',
     simulasi: 'هذه شهادة اختبار تجريبي صادرة عن المدرسة لأغراض التدريب وتحديد المستوى فقط، وليست شهادة رسمية من الجهة المنظمة للاختبار الدولي.' }
@@ -3402,8 +3454,12 @@ function _skalaTtd(v) { v = Number(v); return isFinite(v) && v > 0 ? Math.max(0.
 function _bingkaiResmi(o) {
   const c = o.c, bhs = _bhs(o.bhs || o.en), T = TEKS_SERT[bhs], ttd = o.ttd || {}, uk = c.ukuranTtd || {};
   const skKotak = Math.max(_skalaTtd(uk.penguji), _skalaTtd(uk.kepala));        // kedua kotak sama tinggi → jabatan & nama sejajar
-  const blokTtd = (atas, jabatan, nama, nip, gambar, ukuran, sisi) => `<div class="sr-ttd sr-ttd-${sisi}" style="--sk:${_skalaTtd(ukuran)};--skk:${skKotak}"><div>${atas}</div><div>${_eRap(jabatan)}</div>
-      <div class="sr-garis-ttd">${gambar && /^data:image\/(png|jpeg);base64,/.test(gambar) ? `<img src="${gambar}" alt="${T.ttd}">` : ''}</div>
+  const modeTtd = c.modeTtd || {};
+  const isiTtd = (gambar, peran) => (modeTtd[peran] === 'qr' && c.urlVerifikasi)
+    ? `<span class="sr-ttd-qr" title="${T.ttdQr}">${_qrSert(c.urlVerifikasi + '&ttd=' + peran)}<small>${T.ttdQr}</small></span>`
+    : (gambar && /^data:image\/(png|jpeg);base64,/.test(gambar) ? `<img src="${gambar}" alt="${T.ttd}">` : '');
+  const blokTtd = (atas, jabatan, nama, nip, gambar, ukuran, sisi, peran) => `<div class="sr-ttd sr-ttd-${sisi}" style="--sk:${_skalaTtd(ukuran)};--skk:${skKotak}"><div>${atas}</div><div>${_eRap(jabatan)}</div>
+      <div class="sr-garis-ttd">${isiTtd(gambar, peran)}</div>
       <b>${nama ? '<bdi>' + _eRap(nama) + '</bdi>' : '&nbsp;'}</b><small>${nip ? T.nip + '<bdi>' + _eRap(nip) + '</bdi>' : '&nbsp;'}</small></div>`;
   const uid = 'sr' + (++_noSert);
   const tempat = _eRap((c.kota || '') + (bhs === 'ar' ? '، ' : ', ') + ((bhs === 'en' ? c.terbitEn : bhs === 'ar' ? c.terbitAr : c.terbit) || c.terbit || ''));
@@ -3415,16 +3471,16 @@ function _bingkaiResmi(o) {
     <header class="sr-kepala">
       <img class="sr-logo" src="${LOGO_YKPI}" alt="${T.logo}">
       <div class="sr-judul"><div class="sr-yayasan">${NAMA_YAYASAN}</div><div class="sr-lembaga">${_eRap(o.r.lembaga || '')}</div><h1>${_eRap(o.judul)}</h1>${o.sub ? `<div class="sr-sub">${_eRap(o.sub)}</div>` : ''}</div>
-      <div class="sr-nomor"><span>${_eRap(o.labelNomor)}</span><b>${_eRap(String(c.nomor).slice(0, String(c.nomor).lastIndexOf('/') + 1))}<br>${_eRap(String(c.nomor).slice(String(c.nomor).lastIndexOf('/') + 1))}</b></div>
+      <div class="sr-nomor">${c.noSurat ? `<span>${T.surat}</span><b class="sr-surat">${_eRap(c.noSurat).replace(/\//g, '/<wbr>')}</b>` : ''}<span>${_eRap(o.labelNomor)}</span><b>${_eRap(String(c.nomor).slice(0, String(c.nomor).lastIndexOf('/') + 1))}<br>${_eRap(String(c.nomor).slice(String(c.nomor).lastIndexOf('/') + 1))}</b></div>
     </header>
     ${o.isi}
     <footer class="sr-kaki">
-      <div class="sr-qr">${c.urlVerifikasi ? _qrSert(c.urlVerifikasi) : ''}<div><b>${T.verif}</b><small>${c.urlVerifikasi ? T.pindai(o.namaDok) : T.nomorPendek + _eRap(c.nomor)}</small></div></div>
+      <div class="sr-qr">${c.urlVerifikasi ? _qrSert(c.urlVerifikasi) : ''}<div><b>${T.verif}</b><small>${c.urlVerifikasi ? T.pindai(o.namaDok) : ''}</small><small class="sr-validator">${T.validator}: <bdi>${_eRap(c.nomor).replace(/\//g, '/<wbr>')}</bdi></small></div></div>
       ${o.kepalaKiri   // sertifikat: Kepala Sekolah di kiri, penguji/wakasek di kanan (tempat & tanggal tetap di kanan)
-        ? blokTtd('&nbsp;', T.kepala, c.kepala, c.nip, ttd.kepala, uk.kepala, 'kiri') +
-          blokTtd(tempat, _jabatanKiri(c, bhs), c.penguji, c.nipPenguji, ttd.penguji, uk.penguji, 'kanan')
-        : blokTtd('&nbsp;', _jabatanKiri(c, bhs), c.penguji, c.nipPenguji, ttd.penguji, uk.penguji, 'kiri') +
-          blokTtd(tempat, T.kepala, c.kepala, c.nip, ttd.kepala, uk.kepala, 'kanan')}
+        ? blokTtd('&nbsp;', T.kepala, c.kepala, c.nip, ttd.kepala, uk.kepala, 'kiri', 'kepala') +
+          blokTtd(tempat, _jabatanKiri(c, bhs), c.penguji, c.nipPenguji, ttd.penguji, uk.penguji, 'kanan', 'penguji')
+        : blokTtd('&nbsp;', _jabatanKiri(c, bhs), c.penguji, c.nipPenguji, ttd.penguji, uk.penguji, 'kiri', 'penguji') +
+          blokTtd(tempat, T.kepala, c.kepala, c.nip, ttd.kepala, uk.kepala, 'kanan', 'kepala')}
     </footer>
     <div class="sr-catatan">${_eRap(o.catatan)}</div>
   </div>
@@ -3516,6 +3572,7 @@ async function cetakSertifikat(daftarR, judul, ttd, bahasa) {
   const ada = (daftarR || []).filter(r => r && r.sertifikat);
   if (!ada.length) throw new Error('Belum ada sertifikat/report card yang dapat diterbitkan (nilai harus final dan sudah dinilai semua).');
   if (ada.some(r => r.sertifikat.urlVerifikasi)) await _muatQr();
+  CETAK.marginSert = ada[0].sertifikat.marginCetak;
   await cetakRapor(ada.map(r => htmlSertifikat(r, ttd, bahasa)), judul || ('Sertifikat ' + ada[0].nama), { orientasi: 'landscape', excel: typeof muatPustaka === 'function' ? () => excelDaftarRapor(ada, judul || 'Sertifikat') : null });
   return ada.length;
 }
@@ -6021,4 +6078,4 @@ function lepasPengawasCbt() {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Index · 563561 -->
+<!-- AKHIR BERKAS Index · 569464 -->
