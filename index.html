@@ -689,6 +689,21 @@ img.logo-bar{height:36px;width:auto;flex:none}
 .bl-analisis{font-size:2.55mm;line-height:1.38;background:rgba(255,255,255,.85)}.bl-analisis h3{margin:0 0 1mm;font-size:3.1mm;color:var(--rp)}.bl-analisis ul{margin:0;padding-left:4mm}.bl-analisis li{margin:.5mm 0}
 .sertifikat.sr-belakang .sr-catatan,.sertifikat.sr-trf .sr-catatan{font-size:2.15mm}
 .sr-tdk{display:block;color:#B4232C!important;font-weight:700;font-size:.78em;letter-spacing:.02em}.sr-k-tdk b{color:#B4232C}.tr-tdk{margin-top:6px;color:#B4232C;font-weight:700;font-size:10.5px}
+.sertifikat .sr-fit,.sr-portrait .sr-fit{display:block;white-space:nowrap!important;max-width:100%;overflow:visible;overflow-wrap:normal!important;word-break:keep-all}
+.sertifikat .sr-nomor{min-width:0;max-width:100%}.sertifikat .sr-nomor b.sr-surat{max-width:100%}
+.sertifikat .sr-qr>div,.tr-qr>div{flex:1 1 auto;min-width:0}.sertifikat .sr-qr small{max-width:none}
+.sertifikat .sr-qr small.sr-validator,.tr-qr small.sr-validator{overflow-wrap:normal;word-break:keep-all}
+.tr-validasi{grid-template-columns:minmax(86mm,1fr) 1.25fr}.tr-qr svg,.tr-qr img{width:22mm;height:22mm}.tr-qr small{line-height:1.3}
+.sertifikat .sr-ttd{min-width:0;max-width:100%}.sertifikat .sr-ttd>.sr-fit{width:100%;text-align:center}
+.sertifikat .sr-ttd b.sr-nama-ttd{white-space:nowrap;max-width:100%;box-sizing:border-box;overflow:visible}
+.tr-validasi{grid-template-columns:1fr;gap:3mm;align-items:stretch}.tr-validasi>.tr-ttd{order:-1;grid-template-columns:1fr 1fr;gap:10mm;padding:0 4mm}.tr-validasi>.tr-qr{max-width:120mm}
+.sertifikat .sr-foto{flex:none;border:.45mm solid var(--rp,#B4232C);border-radius:1.2mm;background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 .4mm 1.2mm rgba(20,32,46,.12)}
+.sertifikat .sr-foto img{width:100%;height:100%;object-fit:cover;display:block}
+.sertifikat .sr-foto-kosong{border-style:dashed;color:#9AA9BA;font-size:2.4mm;text-align:center;line-height:1.3;box-shadow:none}
+.sertifikat .sr-identitas{display:flex;align-items:center;justify-content:center;gap:7mm;max-width:100%}.sertifikat .sr-ident-teks{display:flex;flex-direction:column;align-items:center;min-width:0}
+.sertifikat .sr-foto-l{width:23mm;height:30.67mm;margin-top:2mm}.sertifikat .sr-identitas .sr-nama{min-width:120mm}
+.tr-cand.ada-foto{display:grid;grid-template-columns:1fr 27mm;gap:5mm;align-items:start}.sertifikat .sr-foto-p{width:27mm;height:36mm}
+.sertifikat .rc-atas{display:flex;gap:4mm;align-items:stretch}.sertifikat .rc-atas .rc-identitas{flex:1;min-width:0}.sertifikat .sr-foto-rc{width:21mm;height:28mm;margin:4mm 0 3mm}
 /* <</RAPOR-CSS>> */
 /* sertifikat & report card berbahasa Arab (kanan ke kiri) */
 .sertifikat.sr-ar,.sertifikat.sr-ar .sr-nama,.sertifikat.sr-ar h1,.sertifikat.sr-ar .sr-sub{font-family:'Noto Naskh Arabic','Amiri','Traditional Arabic','Times New Roman',serif}
@@ -3510,9 +3525,9 @@ function _bingkaiResmi(o) {
   const isiTtd = (gambar, peran) => (modeTtd[peran] === 'qr' && c.urlVerifikasi)
     ? `<span class="sr-ttd-qr" title="${T.ttdQr}">${_qrSert(c.urlVerifikasi + '&ttd=' + peran)}<small>${T.ttdQr}</small></span>`
     : (gambar && /^data:image\/(png|jpeg);base64,/.test(gambar) ? `<img src="${gambar}" alt="${T.ttd}">` : '');
-  const blokTtd = (atas, jabatan, nama, nip, gambar, ukuran, sisi, peran) => `<div class="sr-ttd sr-ttd-${sisi}" style="--sk:${_skalaTtd(ukuran)};--skk:${skKotak}"><div>${atas}</div><div>${_eRap(jabatan)}</div>
+  const blokTtd = (atas, jabatan, nama, nip, gambar, ukuran, sisi, peran) => `<div class="sr-ttd sr-ttd-${sisi}" style="--sk:${_skalaTtd(ukuran)};--skk:${skKotak}"><div class="pas-teks sr-fit">${atas}</div><div class="pas-teks sr-fit">${_eRap(jabatan)}</div>
       <div class="sr-garis-ttd">${isiTtd(gambar, peran)}</div>
-      <b>${nama ? '<bdi>' + _eRap(nama) + '</bdi>' : '&nbsp;'}</b><small>${nip ? T.nip + '<bdi>' + _eRap(nip) + '</bdi>' : '&nbsp;'}</small></div>`;
+      <b class="pas-teks sr-nama-ttd">${nama ? '<bdi>' + _eRap(nama) + '</bdi>' : '&nbsp;'}</b><small class="pas-teks sr-fit">${nip ? T.nip + '<bdi>' + _eRap(nip) + '</bdi>' : '&nbsp;'}</small></div>`;
   const uid = 'sr' + (++_noSert);
   const tempat = _eRap((c.kota || '') + (bhs === 'ar' ? '، ' : ', ') + ((bhs === 'en' ? c.terbitEn : bhs === 'ar' ? c.terbitAr : c.terbit) || c.terbit || ''));
   const opa = (v, d) => { const n = Number(v); return isFinite(n) && n >= 0 && n <= 1 ? n : d; }, op = c.opasitas || {};
@@ -3524,11 +3539,11 @@ function _bingkaiResmi(o) {
     <header class="sr-kepala">
       <img class="sr-logo" src="${LOGO_YKPI}" alt="${T.logo}">
       <div class="sr-judul"><div class="sr-yayasan">${NAMA_YAYASAN}</div><div class="sr-lembaga">${_eRap(o.r.lembaga || '')}</div><h1>${_eRap(o.judul)}</h1>${o.sub ? `<div class="sr-sub">${_eRap(o.sub)}</div>` : ''}</div>
-      <div class="sr-nomor">${c.noSurat ? `<span>${T.surat}</span><b class="sr-surat">${_eRap(c.noSurat).replace(/\//g, '/<wbr>')}</b>` : ''}<span>${_eRap(o.labelNomor)}</span><b>${_eRap(String(c.nomor).slice(0, String(c.nomor).lastIndexOf('/') + 1))}<br>${_eRap(String(c.nomor).slice(String(c.nomor).lastIndexOf('/') + 1))}</b></div>
+      <div class="sr-nomor">${c.noSurat ? `<span>${T.surat}</span>${_baris2Nomor(c.noSurat, 'sr-surat')}` : ''}<span>${_eRap(o.labelNomor)}</span>${_baris2Nomor(c.nomor)}</div>
     </header>
     ${o.isi}
     <footer class="sr-kaki">
-      <div class="sr-qr">${c.urlVerifikasi ? _qrSert(c.urlVerifikasi) : ''}<div><b>${T.verif}</b><small>${c.urlVerifikasi ? T.pindai(o.namaDok) : ''}</small><small class="sr-validator">${T.validator}: <bdi>${_eRap(c.nomor).replace(/\//g, '/<wbr>')}</bdi></small></div></div>
+      <div class="sr-qr">${c.urlVerifikasi ? _qrSert(c.urlVerifikasi) : ''}<div><b>${T.verif}</b><small>${c.urlVerifikasi ? T.pindai(o.namaDok) : ''}</small><small class="sr-validator">${T.validator}:<bdi class="pas-teks sr-fit">${_eRap(c.nomor)}</bdi></small></div></div>
       ${o.kepalaKiri   // sertifikat: Kepala Sekolah di kiri, penguji/wakasek di kanan (tempat & tanggal tetap di kanan)
         ? blokTtd('&nbsp;', T.kepala, c.kepala, c.nip, ttd.kepala, uk.kepala, 'kiri', 'kepala') +
           blokTtd(tempat, _jabatanKiri(c, bhs), c.penguji, c.nipPenguji, ttd.penguji, uk.penguji, 'kanan', 'penguji')
@@ -3540,6 +3555,19 @@ function _bingkaiResmi(o) {
 </article>`;
 }
 /** r = objek rapor yang memiliki r.sertifikat (diterbitkan server hanya untuk hasil final). */
+/** Pas foto siswa (3:4) bila pengaturan "Foto siswa di sertifikat" aktif; tanpa foto → bingkai kosong untuk ditempel. */
+function _fotoSert(r, kelas) {
+  if (!r || !r.sertifikat || !r.sertifikat.foto) return '';
+  const ok = /^data:image\/(png|jpe?g|webp);base64,/i.test(String(r.foto || ''));
+  return `<div class="sr-foto${kelas ? ' ' + kelas : ''}${ok ? '' : ' sr-foto-kosong'}">${ok ? `<img src="${r.foto}" alt="">` : '<span>Pas foto<br>3 × 4</span>'}</div>`;
+}
+/** Nomor panjang di kepala sertifikat: dua baris (prefiks s.d. "/" terakhir, lalu kode), tiap baris utuh & diperkecil otomatis bila perlu. */
+function _baris2Nomor(nomor, kelas) {
+  const t = String(nomor || ''), k = 'pas-teks sr-fit' + (kelas ? ' ' + kelas : '');
+  let i = -1, terbaik = t.length;                       // potong di "/" yang membuat baris terpanjang sependek mungkin
+  if (t.length > 18) for (let j = 1; j < t.length - 1; j++) if (t.charAt(j) === '/') { const m = Math.max(j + 1, t.length - j - 1); if (m < terbaik) { terbaik = m; i = j; } }
+  return i > 0 ? `<b class="${k}">${_eRap(t.slice(0, i + 1))}</b><b class="${k}">${_eRap(t.slice(i + 1))}</b>` : `<b class="${k}">${_eRap(t)}</b>`;
+}
 function htmlSertifikat(r, ttd, bahasa) {
   if (!r || !r.sertifikat) return '';
   const c = r.sertifikat, sk = r.skema || 'PERSEN', warna = WARNA_RAPOR[sk] || '#15803D';
@@ -3561,9 +3589,10 @@ function htmlSertifikat(r, ttd, bahasa) {
   const tglTes = (bhs === 'en' ? c.tesEn : bhs === 'ar' ? c.tesAr : c.tes) || c.tes || String(r.tanggal || '').split(' ')[0];
   const rentang = k => k.maks === undefined || k.maks === null || band ? '' : `<small>${k.min !== undefined && k.min !== null ? _eRap(k.min) + ' – ' : T.maks}${_eRap(k.maks)}</small>`;
   const isi = `
+    ${(f => f ? `<div class="sr-identitas">${f}<div class="sr-ident-teks">` : '')(_fotoSert(r, 'sr-foto-l'))}
     <div class="sr-teks">${T.menerangkan}</div>
     <div class="sr-nama"><bdi>${_eRap(r.nama)}</bdi></div>
-    <div class="sr-id">${T.nisn} <bdi>${_eRap(r.nisn)}</bdi> · ${T.kelas} <bdi>${_eRap(r.kelas || '-')}</bdi></div>
+    <div class="sr-id">${T.nisn} <bdi>${_eRap(r.nisn)}</bdi> · ${T.kelas} <bdi>${_eRap(r.kelas || '-')}</bdi></div>${_fotoSert(r) ? '</div></div>' : ''}
     <div class="sr-teks">${T.mengikuti('<bdi>' + _eRap(r.judul) + '</bdi>', bhs === 'en' || !r.mapel ? '' : '<bdi>' + _eRap(r.mapel) + '</bdi>', _eRap(tglTes))}</div>
     <div class="sr-skor">
       ${komp.map(k => `<div class="sr-k${k.tdk ? ' sr-k-tdk' : ''}"><span>${_eRap(namaKomp(k.nama, bhs))}</span><b>${fmt(k.nilai)}</b>${k.tdk ? `<small class="sr-tdk">${_eRap(T.tdk)}</small>` : rentang(k)}</div>`).join('')}
@@ -3606,9 +3635,9 @@ function htmlReportCard(r, ttd, bahasa) {
   const tgl = (bhs === 'en' ? c.tesEn : bhs === 'ar' ? c.tesAr : c.tes) || c.tes || String(r.tanggal || '').split(' ')[0];
   const terbit = (bhs === 'en' ? c.terbitEn : bhs === 'ar' ? c.terbitAr : c.terbit) || c.terbit;
   const isi = `
-    <div class="rc-identitas"><span>${L.nama}</span><b><bdi>${_eRap(r.nama)}</bdi></b><span>${L.nisn}</span><b><bdi>${_eRap(r.nisn)}</bdi></b>
+    ${_fotoSert(r) ? '<div class="rc-atas">' + _fotoSert(r, 'sr-foto-rc') : ''}<div class="rc-identitas"><span>${L.nama}</span><b><bdi>${_eRap(r.nama)}</bdi></b><span>${L.nisn}</span><b><bdi>${_eRap(r.nisn)}</bdi></b>
       <span>${L.kelas}</span><b><bdi>${_eRap(r.kelas || '-')}</bdi></b><span>${L.tes}</span><b><bdi>${_eRap(r.judul)}</bdi></b><span>${_eRap(bhs === 'id' && r.labelTanggal ? r.labelTanggal : L.tgl)}</span><b>${_eRap(r.labelTanggal ? terbit : tgl)}</b>
-      <span>${utbk ? L.jumlahS : L.jumlahM}</span><b>${komp.length}</b></div>
+      <span>${utbk ? L.jumlahS : L.jumlahM}</span><b>${komp.length}</b></div>${_fotoSert(r) ? '</div>' : ''}
     <div class="rc-utama">
       <table class="rc-tabel"><thead><tr><th>${L.no}</th><th>${utbk ? L.subtes : L.mapel}</th><th>${L.benar}</th><th>${L.skor}</th><th>${L.capaian}</th></tr></thead>
         <tbody>${baris}</tbody></table>
@@ -3687,8 +3716,8 @@ function _ttdUmum(c, T, ttd, peran, atas, jabatan, nama, nip) {
   const mode = (c.modeTtd || {})[peran], uk = (c.ukuranTtd || {})[peran], gambar = (ttd || {})[peran];
   const isi = mode === 'qr' && c.urlVerifikasi ? `<span class="sr-ttd-qr">${_qrSert(c.urlVerifikasi + '&ttd=' + peran)}<small>${T.ttdQr}</small></span>`
     : (gambar && /^data:image\/(png|jpeg);base64,/.test(gambar) ? `<img src="${gambar}" alt="${T.ttd}">` : '');
-  return `<div class="sr-ttd" style="--sk:${_skalaTtd(uk)};--skk:${_skalaTtd(uk)}"><div>${atas}</div><div>${_eRap(jabatan)}</div><div class="sr-garis-ttd">${isi}</div>
-    <b>${nama ? '<bdi>' + _eRap(nama) + '</bdi>' : '&nbsp;'}</b><small>${nip ? T.nip + '<bdi>' + _eRap(nip) + '</bdi>' : '&nbsp;'}</small></div>`;
+  return `<div class="sr-ttd" style="--sk:${_skalaTtd(uk)};--skk:${_skalaTtd(uk)}"><div class="pas-teks sr-fit">${atas}</div><div class="pas-teks sr-fit">${_eRap(jabatan)}</div><div class="sr-garis-ttd">${isi}</div>
+    <b class="pas-teks sr-nama-ttd">${nama ? '<bdi>' + _eRap(nama) + '</bdi>' : '&nbsp;'}</b><small class="pas-teks sr-fit">${nip ? T.nip + '<bdi>' + _eRap(nip) + '</bdi>' : '&nbsp;'}</small></div>`;
 }
 function _gayaLembar(c, warna) { const opa = (v, d) => { const n = Number(v); return isFinite(n) && n >= 0 && n <= 1 ? n : d; }, op = c.opasitas || {};
   return `--rp:${warna};--op-logo:${opa(op.logo, .07)};--op-pola:${opa(op.pola, .16)}`; }
@@ -3710,8 +3739,8 @@ function htmlSertifikatPortrait(r, ttd, bahasa) {
       <div class="tr-judul"><b>TEST REPORT FORM</b><span>IELTS Academic Format · Simulation Test</span></div></header>
     <div class="tr-catat">This report records the result of a school-based simulation test. The scores are indicative and are not an official IELTS result.</div>
     <section class="tr-blok"><h2>Candidate details</h2>
-      <div class="tr-grid">${baris('Candidate name', '<bdi>' + _eRap(r.nama) + '</bdi>')}${baris('Candidate ID (NISN)', '<bdi>' + _eRap(r.nisn) + '</bdi>')}
-        ${baris('Class', _eRap(r.kelas || '-'))}${baris('Date of test', _eRap(tgl))}${baris('Test', '<bdi>' + _eRap(r.judul) + '</bdi>')}${baris('Test centre', _eRap(r.lembaga || ''))}</div></section>
+      <div class="tr-cand${_fotoSert(r) ? ' ada-foto' : ''}"><div class="tr-grid">${baris('Candidate name', '<bdi>' + _eRap(r.nama) + '</bdi>')}${baris('Candidate ID (NISN)', '<bdi>' + _eRap(r.nisn) + '</bdi>')}
+        ${baris('Class', _eRap(r.kelas || '-'))}${baris('Date of test', _eRap(tgl))}${baris('Test', '<bdi>' + _eRap(r.judul) + '</bdi>')}${baris('Test centre', _eRap(r.lembaga || ''))}</div>${_fotoSert(r, 'sr-foto-p')}</div></section>
     <section class="tr-blok"><h2>Test results</h2>
       <div class="tr-skor">${sk.map(x => `<div class="tr-k${tdkS(x[0]) ? ' sr-k-tdk' : ''}"><span>${x[0]}</span><b>${x[1] === null ? '–' : _angkaRap(x[1], 1)}</b>${tdkS(x[0]) ? '<small class="sr-tdk">Did not attempt</small>' : ''}</div>`).join('')}
         <div class="tr-k tr-ov"><span>Overall Band Score</span><b>${_angkaRap(r.nilai, 1)}</b></div>
@@ -3723,7 +3752,7 @@ function htmlSertifikatPortrait(r, ttd, bahasa) {
       </tbody></table></section>
     <section class="tr-validasi">
       <div class="tr-qr">${c.urlVerifikasi ? _qrSert(c.urlVerifikasi) : ''}<div><b>Verification</b><small>${c.urlVerifikasi ? T.pindai('report') : ''}</small>
-        <small class="sr-validator">Test Report Form No.: <bdi>${_eRap(c.nomor).replace(/\//g, '/<wbr>')}</bdi></small>${c.noSurat ? `<small class="sr-validator">Letter No.: <bdi>${_eRap(c.noSurat).replace(/\//g, '/<wbr>')}</bdi></small>` : ''}</div></div>
+        <small class="sr-validator">Test Report Form No.:<bdi class="pas-teks sr-fit">${_eRap(c.nomor)}</bdi></small>${c.noSurat ? `<small class="sr-validator">Letter No.:<bdi class="pas-teks sr-fit">${_eRap(c.noSurat)}</bdi></small>` : ''}</div></div>
       <div class="tr-ttd">${_ttdUmum(c, T, ttd, 'penguji', _eRap((c.kota || '') + ', ' + (terbit || '')), _jabatanKiri(c, 'en'), c.penguji, c.nipPenguji)}
         ${_ttdUmum(c, T, ttd, 'kepala', '&nbsp;', T.kepala, c.kepala, c.nip)}</div></section>
     <div class="sr-catatan">${_eRap(T.simulasi)}</div>
@@ -3817,7 +3846,7 @@ function htmlBelakangIelts(r, bahasa, format) {
     <img class="sr-logo-air" src="${LOGO_YKPI}" alt="">
     <header class="bl-kepala"><img src="${LOGO_YKPI}" alt="">
       <div><b>Language Progress Report</b><span>English proficiency development across all language simulations (scores converted to the IELTS band scale)</span></div>
-      <div class="bl-id"><b><bdi>${_eRap(r.nama)}</bdi></b><span>NISN <bdi>${_eRap(r.nisn)}</bdi> · Class ${_eRap(r.kelas || '-')}</span><span>Ref. <bdi>${_eRap(c.nomor || '')}</bdi></span></div></header>
+      <div class="bl-id"><b><bdi>${_eRap(r.nama)}</bdi></b><span>NISN <bdi>${_eRap(r.nisn)}</bdi> · Class ${_eRap(r.kelas || '-')}</span><span>Ref. <bdi style="white-space:nowrap">${_eRap(c.nomor || '')}</bdi></span></div></header>
     <div class="bl-isi">
       <div class="bl-grafik">${grafik}</div>
       <table class="bl-tabel"><thead><tr><th>Test</th><th>Year</th><th>Class</th><th>Original score</th><th>L</th><th>R</th><th>W</th><th>S</th><th>Overall</th><th>CEFR</th></tr></thead><tbody>
@@ -6306,4 +6335,4 @@ function lepasPengawasCbt() {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Index · 604727 -->
+<!-- AKHIR BERKAS Index · 608377 -->
