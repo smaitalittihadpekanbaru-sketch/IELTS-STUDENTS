@@ -3651,10 +3651,25 @@ function htmlReportCard(r, ttd, bahasa) {
     judul: L.judul, sub: utbk ? L.subU : L.subT, labelNomor: L.nomor, namaDok: bhs === 'ar' ? L.judul : 'report card', isi: isi, catatan: utbk ? L.katU : L.katT });
 }
 /** Cetak banyak sertifikat/report card (lanskap A4 atau F4, tepat satu halaman per siswa) → simpan sebagai PDF lewat dialog cetak. */
+/** Foto yang belum ada di cache server diambil bertahap (20 siswa/permintaan, 3 permintaan sekaligus) → tiap permintaan singkat. */
+async function lengkapiFotoSert(daftar) {
+  if (typeof api !== 'function') return;
+  let perlu = daftar.filter(r => r.sertifikat && r.sertifikat.foto && r.fotoTunda && !r.foto);
+  for (let putaran = 0; perlu.length && putaran < 8; putaran++) {
+    const nisn = [...new Set(perlu.map(r => String(r.nisn)))], kel = [];
+    for (let i = 0; i < nisn.length; i += 20) kel.push(nisn.slice(i, i + 20));
+    for (let i = 0; i < kel.length; i += 3) {
+      const hs = await Promise.all(kel.slice(i, i + 3).map(n => api('cbtFotoSert', { nisn: n }, { coba: 2, batas: 30000 }).catch(() => ({ foto: {}, sisa: n }))));
+      hs.forEach(h => Object.keys(h.foto || {}).forEach(n => daftar.forEach(r => { if (String(r.nisn) === n) { r.foto = h.foto[n]; r.fotoTunda = false; } })));
+    }
+    perlu = perlu.filter(r => !r.foto);
+  }
+}
 async function cetakSertifikat(daftarR, judul, ttd, bahasa) {
   const ada = (daftarR || []).filter(r => r && r.sertifikat);
   if (!ada.length) throw new Error('Belum ada sertifikat/report card yang dapat diterbitkan (nilai harus final dan sudah dinilai semua).');
   if (ada.some(r => r.sertifikat.urlVerifikasi)) await _muatQr();
+  await lengkapiFotoSert(ada);
   CETAK.marginSert = ada[0].sertifikat.marginCetak;
   // format IELTS: lanskap (sertifikat) atau potret (Test Report Form); campuran skema selalu lanskap
   const potret = ada.every(r => r.skema === 'IELTS') && (CETAK.paksaFormat || ada[0].sertifikat.formatSert) === 'portrait';
@@ -6335,4 +6350,4 @@ function lepasPengawasCbt() {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Index · 608377 -->
+<!-- AKHIR BERKAS Index · 609358 -->
