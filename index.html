@@ -578,8 +578,8 @@ body.sedang-cetak #areaCetak .halaman-cetak>.sertifikat{margin:0;flex:none}
 .sertifikat .sr-s1{top:2.2mm;left:2.2mm;border-right:0;border-bottom:0}.sertifikat .sr-s2{top:2.2mm;right:2.2mm;border-left:0;border-bottom:0}
 .sertifikat .sr-s3{bottom:2.2mm;left:2.2mm;border-right:0;border-top:0}.sertifikat .sr-s4{bottom:2.2mm;right:2.2mm;border-left:0;border-top:0}
 .sertifikat .sr-kepala{width:100%;display:grid;grid-template-columns:36mm 1fr 36mm;align-items:center;gap:4mm}
-.sertifikat .sr-tanda-air{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:.16;pointer-events:none}
-.sertifikat .sr-logo-air{position:absolute;left:50%;top:52%;width:118mm;transform:translate(-50%,-50%);opacity:.07;z-index:-1;pointer-events:none}
+.sertifikat .sr-tanda-air{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:var(--op-pola,.16);pointer-events:none}
+.sertifikat .sr-logo-air{position:absolute;left:50%;top:52%;width:118mm;transform:translate(-50%,-50%);opacity:var(--op-logo,.07);z-index:-1;pointer-events:none}
 .sertifikat .sr-logo{width:30mm;height:auto;justify-self:start}
 .sertifikat .sr-yayasan{font-size:2.9mm;color:#6F8196;letter-spacing:.2mm;margin-bottom:.6mm}
 .sertifikat .sr-segel{width:24mm;height:24mm;border-radius:50%;border:1mm double var(--rp);color:var(--rp);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;line-height:1.05}
@@ -3114,9 +3114,10 @@ function kertasCetak() { let k = 'A4'; try { k = localStorage.getItem('kertas_ce
 /** Ukuran kotak halaman (mm): area cetak dikurangi cadangan 2–3 mm agar pembulatan peramban tidak memunculkan halaman kosong. */
 function _kotakCetak(k, orientasi) {
   const p = KERTAS_CETAK[k], lanskap = orientasi === 'landscape';
-  if (lanskap) {   // sertifikat / report card: halaman tanpa margin peramban; lembar ditempatkan mutlak → margin M sama persis kiri = kanan = atas = bawah
-    const W = p.h, H = p.w, M = marginSertifikat();
-    return { w: W, h: H - 1, margin: 0, page: W + 'mm ' + H + 'mm', sert: { W: W, H: H, M: M, w: W - 2 * M, h: H - 2 * M } };
+  if (lanskap) {   // sertifikat / report card: lembar ditempatkan mutlak → jarak ke tepi kertas M sama persis kiri = kanan = atas = bawah
+    const W = p.h, H = p.w, M = marginSertifikat(), pm = Math.round((M - 0.5) * 10) / 10, off = M - pm;
+    // area cetak peramban = kertas − pm; kotak halaman 0,5 mm lebih pendek dari area itu → tidak pernah tumpah ke halaman ke-2
+    return { w: W - 2 * pm, h: H - 2 * pm - 0.5, margin: pm, page: W + 'mm ' + H + 'mm', sert: { W: W, H: H, M: M, pm: pm, off: off, w: W - 2 * M, h: H - 2 * M } };
   }
   const m = lanskap ? 7 : 10;                                              // margin halaman (mm)
   const W = lanskap ? p.h : p.w, H = lanskap ? p.w : p.h;
@@ -3161,10 +3162,13 @@ function _gayaCetak(kotak) {
   g.textContent = '@media print{@page{size:' + kotak.page + ';margin:' + kotak.margin + 'mm}}' +
     'body.sedang-cetak #areaCetak .halaman-cetak{width:' + kotak.w + 'mm;height:' + kotak.h + 'mm}' +
     (kotak.sert ? 'body.sedang-cetak #areaCetak .halaman-cetak{display:block;overflow:visible}' +
-      'body.sedang-cetak #areaCetak .halaman-cetak>.sertifikat{position:absolute;left:' + kotak.sert.M + 'mm;top:' + kotak.sert.M + 'mm;width:' + kotak.sert.w + 'mm;height:' + kotak.sert.h + 'mm;margin:0}' : '');
+      'body.sedang-cetak #areaCetak .halaman-cetak>.sertifikat{position:absolute;left:' + kotak.sert.off + 'mm;top:' + kotak.sert.off + 'mm;width:' + kotak.sert.w + 'mm;height:' + kotak.sert.h + 'mm;margin:0}' +
+      // cadangan: bila peramban/printer memaksa margin lebih besar (area cetak lebih kecil dari kotak) → lembar mengisi area cetak, tetap 1 halaman
+      '@media print and (max-width:' + (kotak.w - 0.05).toFixed(2) + 'mm),print and (max-height:' + (kotak.h + 0.45).toFixed(2) + 'mm){body.sedang-cetak #areaCetak .halaman-cetak{width:100%!important;height:calc(100vh - 1.5mm)!important}' +
+      'body.sedang-cetak #areaCetak .halaman-cetak>.sertifikat{left:0!important;top:0!important;width:100%!important;height:100%!important}}' : '');
 }
 /** Margin cetak sertifikat (mm) — sama di keempat sisi; diatur admin (tab Sertifikat → Identitas). */
-function marginSertifikat() { const v = Number(CETAK.marginSert); return isFinite(v) && v >= 0 && v <= 20 ? v : 8; }
+function marginSertifikat() { const v = Number(CETAK.marginSert); return isFinite(v) && v >= 3 && v <= 20 ? v : (isFinite(v) && v > 0 && v < 3 ? 3 : 8); }
 function tutupCetak() {
   document.body.classList.remove('sedang-cetak', 'cetak-sertifikat');
   const el = document.getElementById('areaCetak'); if (el) el.innerHTML = '';
@@ -3182,7 +3186,7 @@ async function _tampilCetak(cetakSekarang) {
       <span class="bc-kertas">Kertas: ${pilih}</span>
       <button type="button" class="bc-cetak">🖨 Cetak</button><button type="button" class="bc-pdf">⬇ Unduh PDF</button>${kotak.sert ? '<button type="button" class="bc-png">🖼 Unduh gambar (PNG)</button>' : ''}${bisaExcel ? '<button type="button" class="bc-excel">⬇ Unduh Excel</button>' : ''}
       <button type="button" class="tutup-cetak">✕ Tutup</button><span class="bc-status"></span>
-      <small>Di dialog cetak pilih ukuran kertas <b>${KERTAS_CETAK[k].nama}</b>, tata letak <b>${CETAK.orientasi === 'landscape' ? 'Lanskap' : 'Potret'}</b>, margin <b>Default</b>, skala <b>100%</b>. ${kotak.sert ? 'Margin lembar ' + kotak.sert.M + ' mm sama di keempat sisi; matikan <b>Header dan footer</b>.' : 'Setiap lembar dijamin pas satu halaman.'}</small></div>` +
+      <small>Di dialog cetak pilih ukuran kertas <b>${KERTAS_CETAK[k].nama}</b>, tata letak <b>${CETAK.orientasi === 'landscape' ? 'Lanskap' : 'Potret'}</b>, margin <b>Default</b>, skala <b>100%</b>. ${kotak.sert ? 'Margin lembar ' + kotak.sert.M + ' mm sama di keempat sisi. Matikan <b>Header dan footer</b>; jangan pilih "Tanpa margin/None".' : 'Setiap lembar dijamin pas satu halaman.'}</small></div>` +
     CETAK.daftar.map(hh => `<div class="halaman-cetak">${hh}</div>`).join('');
   el.querySelector('.tutup-cetak').onclick = tutupCetak;
   el.querySelector('.bc-cetak').onclick = () => window.print();
@@ -3263,11 +3267,12 @@ async function unduhGambarCetak() {
     try {
       for (let i = 0; i < hal.length; i++) {
         lapor('Membuat gambar… ' + (i + 1) + '/' + hal.length);
-        const skala = Wp / hal[i].offsetWidth;
+        const skala = (kotak.w * PX) / hal[i].offsetWidth;
         const kanvas = await window.html2canvas(hal[i], { scale: skala, backgroundColor: '#ffffff', useCORS: true, logging: false,
           onclone: d => { const h = d.querySelectorAll('.halaman-cetak')[i]; if (h) { h.style.boxShadow = 'none'; h.style.margin = '0'; } } });
         const kv = document.createElement('canvas'); kv.width = Wp; kv.height = Hp;            // kanvas tepat seukuran kertas (sisa bawah 1 mm diisi putih)
-        const g = kv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, Wp, Hp); g.drawImage(kanvas, 0, 0, Wp, Math.round(kanvas.height * Wp / kanvas.width));
+        const g = kv.getContext('2d'), x0 = Math.round(kotak.sert.pm * PX), wk = Math.round(kotak.w * PX);
+        g.fillStyle = '#fff'; g.fillRect(0, 0, Wp, Hp); g.drawImage(kanvas, x0, x0, wk, Math.round(kanvas.height * wk / kanvas.width));
         const blob = await new Promise(r => kv.toBlob(r, 'image/png'));
         const sr = hal[i].querySelector('.sertifikat'), nm = (sr && sr.querySelector('.sr-nama') ? sr.querySelector('.sr-nama').textContent : '') || (sr && sr.querySelector('.rc-identitas b') ? sr.querySelector('.rc-identitas b').textContent : '') || ('lembar_' + (i + 1));
         berkas.push({ nama: String(i + 1).padStart(2, '0') + '_' + nm.trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '_').slice(0, 60) + '.png', blob: blob });
@@ -3305,7 +3310,7 @@ async function unduhPdfCetak() {
         onclone: d => { const h = d.querySelectorAll('.halaman-cetak')[i]; if (h) { h.style.boxShadow = 'none'; h.style.margin = '0'; } } });
       if (i) pdf.addPage([p.w, p.h], lanskap ? 'landscape' : 'portrait');
       // posisi sama persis dengan hasil cetak (margin atas = margin halaman, tengah mendatar) → depan & belakang sejajar saat dicetak skala 100%
-      if (kotak.sert) pdf.addImage(kanvas.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, kotak.w, kotak.h, undefined, 'FAST');   // lembar penuh: margin sama di keempat sisi
+      if (kotak.sert) pdf.addImage(kanvas.toDataURL('image/jpeg', 0.93), 'JPEG', kotak.sert.pm, kotak.sert.pm, kotak.w, kotak.h, undefined, 'FAST');   // posisi = hasil cetak: margin sama di keempat sisi
       else pdf.addImage(kanvas.toDataURL('image/jpeg', 0.93), 'JPEG', (W - kotak.w) / 2, kotak.margin, kotak.w, kotak.h, undefined, 'FAST');
       await new Promise(r => setTimeout(r, 0));
     }
@@ -3463,7 +3468,8 @@ function _bingkaiResmi(o) {
       <b>${nama ? '<bdi>' + _eRap(nama) + '</bdi>' : '&nbsp;'}</b><small>${nip ? T.nip + '<bdi>' + _eRap(nip) + '</bdi>' : '&nbsp;'}</small></div>`;
   const uid = 'sr' + (++_noSert);
   const tempat = _eRap((c.kota || '') + (bhs === 'ar' ? '، ' : ', ') + ((bhs === 'en' ? c.terbitEn : bhs === 'ar' ? c.terbitAr : c.terbit) || c.terbit || ''));
-  return `<article class="sertifikat${o.kelas ? ' ' + o.kelas : ''}${bhs === 'ar' ? ' sr-ar' : ''}" style="--rp:${o.warna}"${bhs === 'ar' ? ' dir="rtl" lang="ar"' : bhs === 'en' ? ' lang="en"' : ''}>
+  const opa = (v, d) => { const n = Number(v); return isFinite(n) && n >= 0 && n <= 1 ? n : d; }, op = c.opasitas || {};
+  return `<article class="sertifikat${o.kelas ? ' ' + o.kelas : ''}${bhs === 'ar' ? ' sr-ar' : ''}" style="--rp:${o.warna};--op-logo:${opa(op.logo, .07)};--op-pola:${opa(op.pola, .16)}"${bhs === 'ar' ? ' dir="rtl" lang="ar"' : bhs === 'en' ? ' lang="en"' : ''}>
   <div class="sr-dalam">
     ${_tandaAirSert(uid, o.r.lembaga)}
     <img class="sr-logo-air" src="${LOGO_YKPI}" alt="">
@@ -6078,4 +6084,4 @@ function lepasPengawasCbt() {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Index · 569464 -->
+<!-- AKHIR BERKAS Index · 570611 -->
