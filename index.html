@@ -688,6 +688,7 @@ img.logo-bar{height:36px;width:auto;flex:none}
 .bl-tabel small{font-weight:400;color:#6F8196}
 .bl-analisis{font-size:2.55mm;line-height:1.38;background:rgba(255,255,255,.85)}.bl-analisis h3{margin:0 0 1mm;font-size:3.1mm;color:var(--rp)}.bl-analisis ul{margin:0;padding-left:4mm}.bl-analisis li{margin:.5mm 0}
 .sertifikat.sr-belakang .sr-catatan,.sertifikat.sr-trf .sr-catatan{font-size:2.15mm}
+.sr-tdk{display:block;color:#B4232C!important;font-weight:700;font-size:.78em;letter-spacing:.02em}.sr-k-tdk b{color:#B4232C}.tr-tdk{margin-top:6px;color:#B4232C;font-weight:700;font-size:10.5px}
 /* <</RAPOR-CSS>> */
 /* sertifikat & report card berbahasa Arab (kanan ke kiri) */
 .sertifikat.sr-ar,.sertifikat.sr-ar .sr-nama,.sertifikat.sr-ar h1,.sertifikat.sr-ar .sr-sub{font-family:'Noto Naskh Arabic','Amiri','Traditional Arabic','Times New Roman',serif}
@@ -3446,17 +3447,17 @@ const PERAN_TTD_KLIEN = { administrator: ['Administrator', 'Administrator'], gur
 /** Teks sertifikat & report card dalam 3 bahasa. */
 const TEKS_SERT = {
   id: { menerangkan: 'Dengan ini menerangkan bahwa', nisn: 'NISN', kelas: 'Kelas', mengikuti: (j, m, t) => `telah mengikuti <b>${j}</b>${m ? ' (' + m + ')' : ''} pada <b>${t}</b> dengan hasil sebagai berikut.`,
-    nomor: 'Nomor', dok: 'sertifikat', verif: 'Verifikasi', pindai: d => 'Pindai kode QR untuk memeriksa keaslian ' + d + ' ini.', nomorPendek: 'Nomor: ', surat: 'No. surat', validator: 'No. validasi', ttdQr: 'Ditandatangani secara elektronik', kepala: 'Kepala Sekolah',
+    nomor: 'Nomor', dok: 'sertifikat', verif: 'Verifikasi', pindai: d => 'Pindai kode QR untuk memeriksa keaslian ' + d + ' ini.', nomorPendek: 'Nomor: ', surat: 'No. surat', validator: 'No. validasi', ttdQr: 'Ditandatangani secara elektronik', tdk: 'Tidak mengerjakan', tdkKet: l => l ? 'Tidak mengerjakan: ' + l + ' (nilai 0)' : 'Tidak mengerjakan tes ini (nilai 0)', kepala: 'Kepala Sekolah',
     nip: 'NIP/NIY ', ttd: 'Tanda tangan', logo: 'Logo YKPI Al-Ittihad', maks: 'maks. ', total: 'Nilai Akhir', totalSkor: 'Skor Total', band: 'Overall Band', huruf: 'Nilai huruf ',
     tuntas: k => 'Tuntas (KKM ' + k + ')', perkiraan: ' (perkiraan)', catatan: 'Sertifikat diterbitkan sekolah berdasarkan hasil tes berbasis komputer.',
     simulasi: 'Sertifikat tes simulasi ini diterbitkan sekolah untuk latihan dan pemetaan kemampuan; bukan sertifikat resmi lembaga penyelenggara tes internasional.' },
   en: { menerangkan: 'This is to certify that', nisn: 'Student ID (NISN)', kelas: 'Class', mengikuti: (j, m, t) => `has taken the <b>${j}</b>${m ? ' (' + m + ')' : ''} on <b>${t}</b> and achieved the following results.`,
-    nomor: 'Certificate No.', dok: 'certificate', verif: 'Verification', pindai: d => 'Scan the QR code to verify the authenticity of this ' + d + '.', nomorPendek: 'No. ', surat: 'Letter No.', validator: 'Validation No.', ttdQr: 'Electronically signed', kepala: 'Principal',
+    nomor: 'Certificate No.', dok: 'certificate', verif: 'Verification', pindai: d => 'Scan the QR code to verify the authenticity of this ' + d + '.', nomorPendek: 'No. ', surat: 'Letter No.', validator: 'Validation No.', ttdQr: 'Electronically signed', tdk: 'Did not attempt', tdkKet: l => l ? 'Did not attempt: ' + l + ' (score 0)' : 'Did not attempt this test (score 0)', kepala: 'Principal',
     nip: 'Employee ID ', ttd: 'Signature', logo: 'YKPI Al-Ittihad logo', maks: 'max. ', total: 'Final Score', totalSkor: 'Total Score', band: 'Overall Band', huruf: 'Letter grade ',
     tuntas: k => 'Passed (minimum score ' + k + ')', perkiraan: ' (estimated)', catatan: 'This certificate is issued by the school based on the results of a computer-based test.',
     simulasi: 'This simulation test certificate is issued by the school for practice and proficiency mapping purposes only; it is not an official certificate of the international test provider.' },
   ar: { menerangkan: 'تشهد المدرسة بأنّ', nisn: 'الرقم الوطني للطالب (NISN)', kelas: 'الصف', mengikuti: (j, m, t) => `قد شارك في <b>${j}</b>${m ? ' (' + m + ')' : ''} بتاريخ <b>${t}</b> وحصل على النتائج الآتية.`,
-    nomor: 'رقم الشهادة', dok: 'الشهادة', verif: 'التحقق', pindai: d => 'امسح رمز QR للتحقق من صحة هذه ' + d + '.', nomorPendek: 'الرقم: ', surat: 'رقم الخطاب', validator: 'رقم التحقق', ttdQr: 'موقّع إلكترونيًا', kepala: 'مدير المدرسة',
+    nomor: 'رقم الشهادة', dok: 'الشهادة', verif: 'التحقق', pindai: d => 'امسح رمز QR للتحقق من صحة هذه ' + d + '.', nomorPendek: 'الرقم: ', surat: 'رقم الخطاب', validator: 'رقم التحقق', ttdQr: 'موقّع إلكترونيًا', tdk: 'لم يؤدِّ الاختبار', tdkKet: l => l ? 'لم يؤدِّ: ' + l + ' (الدرجة 0)' : 'لم يؤدِّ هذا الاختبار (الدرجة 0)', kepala: 'مدير المدرسة',
     nip: 'الرقم الوظيفي ', ttd: 'التوقيع', logo: 'شعار مؤسسة الاتحاد', maks: 'الحد الأقصى ', total: 'الدرجة النهائية', totalSkor: 'الدرجة الكلية', band: 'الدرجة الإجمالية', huruf: 'التقدير ',
     tuntas: k => 'ناجح (الحد الأدنى ' + k + ')', perkiraan: ' (تقديري)', catatan: 'صدرت هذه الشهادة من المدرسة بناءً على نتائج الاختبار الإلكتروني.',
     simulasi: 'هذه شهادة اختبار تجريبي صادرة عن المدرسة لأغراض التدريب وتحديد المستوى فقط، وليست شهادة رسمية من الجهة المنظمة للاختبار الدولي.' }
@@ -3556,6 +3557,7 @@ function htmlSertifikat(r, ttd, bahasa) {
   if (cefr) ket.push('CEFR ' + cefr + (!band ? T.perkiraan : '') + (CEFR_DESK[kodeCefr] && bhs === 'en' ? ' — ' + CEFR_DESK[kodeCefr] : ''));
   if (r.huruf) ket.push(T.huruf + r.huruf);
   if (r.tuntas === true) ket.push(T.tuntas(r.kkm));
+  if (r.tdk && r.tdk.length) ket.unshift(T.tdkKet(r.tdk[0] === '*' ? '' : r.tdk.map(n => namaKomp(n, bhs)).join(', ')));
   const tglTes = (bhs === 'en' ? c.tesEn : bhs === 'ar' ? c.tesAr : c.tes) || c.tes || String(r.tanggal || '').split(' ')[0];
   const rentang = k => k.maks === undefined || k.maks === null || band ? '' : `<small>${k.min !== undefined && k.min !== null ? _eRap(k.min) + ' – ' : T.maks}${_eRap(k.maks)}</small>`;
   const isi = `
@@ -3564,7 +3566,7 @@ function htmlSertifikat(r, ttd, bahasa) {
     <div class="sr-id">${T.nisn} <bdi>${_eRap(r.nisn)}</bdi> · ${T.kelas} <bdi>${_eRap(r.kelas || '-')}</bdi></div>
     <div class="sr-teks">${T.mengikuti('<bdi>' + _eRap(r.judul) + '</bdi>', bhs === 'en' || !r.mapel ? '' : '<bdi>' + _eRap(r.mapel) + '</bdi>', _eRap(tglTes))}</div>
     <div class="sr-skor">
-      ${komp.map(k => `<div class="sr-k"><span>${_eRap(namaKomp(k.nama, bhs))}</span><b>${fmt(k.nilai)}</b>${rentang(k)}</div>`).join('')}
+      ${komp.map(k => `<div class="sr-k${k.tdk ? ' sr-k-tdk' : ''}"><span>${_eRap(namaKomp(k.nama, bhs))}</span><b>${fmt(k.nilai)}</b>${k.tdk ? `<small class="sr-tdk">${_eRap(T.tdk)}</small>` : rentang(k)}</div>`).join('')}
       <div class="sr-k sr-total"><span>${_eRap(labelTotal)}</span><b>${fmt(r.nilai)}</b><small>${skalaTotal}</small></div>
     </div>
     ${ket.length ? `<div class="sr-ket">${ket.map(_eRap).join(' · ')}</div>` : ''}${band ? _htmlDeskLanskap(r) : ''}`;
@@ -3697,6 +3699,7 @@ function htmlSertifikatPortrait(r, ttd, bahasa) {
   const ov = deskOverallIelts(r.nilai) || { label: '', teks: '' };
   const tgl = c.tesEn || c.tes || String(r.tanggal || '').split(' ')[0], terbit = c.terbitEn || c.terbit;
   const sk = SKILL4.map(s => [s, _skorKomp(r, s)]);
+  const tdkS = s => !!(r.tdk && (r.tdk[0] === '*' || r.tdk.indexOf(s) >= 0));
   const cefr = String(r.cefr || '').trim();
   const baris = (a, b) => `<div class="tr-f"><span>${a}</span><b>${b}</b></div>`;
   return `<article class="sertifikat sr-portrait sr-trf" style="${_gayaLembar(c, warna)}" lang="en">
@@ -3710,13 +3713,13 @@ function htmlSertifikatPortrait(r, ttd, bahasa) {
       <div class="tr-grid">${baris('Candidate name', '<bdi>' + _eRap(r.nama) + '</bdi>')}${baris('Candidate ID (NISN)', '<bdi>' + _eRap(r.nisn) + '</bdi>')}
         ${baris('Class', _eRap(r.kelas || '-'))}${baris('Date of test', _eRap(tgl))}${baris('Test', '<bdi>' + _eRap(r.judul) + '</bdi>')}${baris('Test centre', _eRap(r.lembaga || ''))}</div></section>
     <section class="tr-blok"><h2>Test results</h2>
-      <div class="tr-skor">${sk.map(x => `<div class="tr-k"><span>${x[0]}</span><b>${x[1] === null ? '–' : _angkaRap(x[1], 1)}</b></div>`).join('')}
+      <div class="tr-skor">${sk.map(x => `<div class="tr-k${tdkS(x[0]) ? ' sr-k-tdk' : ''}"><span>${x[0]}</span><b>${x[1] === null ? '–' : _angkaRap(x[1], 1)}</b>${tdkS(x[0]) ? '<small class="sr-tdk">Did not attempt</small>' : ''}</div>`).join('')}
         <div class="tr-k tr-ov"><span>Overall Band Score</span><b>${_angkaRap(r.nilai, 1)}</b></div>
         <div class="tr-k tr-cefr"><span>CEFR Level</span><b>${_eRap(cefr.slice(0, 2) || '–')}</b></div></div>
-      <div class="tr-ovdesk"><b>${_eRap(ov.label)}</b><span>${_eRap(ov.teks)}</span></div></section>
+      <div class="tr-ovdesk"><b>${_eRap(ov.label)}</b><span>${_eRap(ov.teks)}</span></div>${r.tdk && r.tdk.length ? `<div class="tr-tdk">${_eRap(TEKS_SERT.en.tdkKet(r.tdk[0] === '*' ? '' : r.tdk.join(', ')))}</div>` : ''}</section>
     <section class="tr-blok"><h2>Skill descriptors</h2>
       <table class="tr-tabel"><thead><tr><th>Skill</th><th>Band</th><th>What the candidate can do</th></tr></thead><tbody>
-      ${sk.map(x => `<tr><td><b>${x[0]}</b></td><td class="tr-band">${x[1] === null ? '–' : _angkaRap(x[1], 1)}</td><td>${_eRap(x[1] === null ? 'Not assessed.' : deskSkillIelts(x[0], x[1]))}</td></tr>`).join('')}
+      ${sk.map(x => `<tr><td><b>${x[0]}</b></td><td class="tr-band">${x[1] === null ? '–' : _angkaRap(x[1], 1)}</td><td>${_eRap(x[1] === null ? 'Not assessed.' : tdkS(x[0]) ? 'Did not attempt this skill — band 0 recorded at finalisation.' : deskSkillIelts(x[0], x[1]))}</td></tr>`).join('')}
       </tbody></table></section>
     <section class="tr-validasi">
       <div class="tr-qr">${c.urlVerifikasi ? _qrSert(c.urlVerifikasi) : ''}<div><b>Verification</b><small>${c.urlVerifikasi ? T.pindai('report') : ''}</small>
@@ -3737,7 +3740,7 @@ function _bulatBand(x) { const f = Math.floor(x), d = x - f; return d < .25 ? f 
 /** Titik perkembangan: riwayat + tes saat ini (bila belum tercatat). */
 function titikPerkembangan(r) {
   const t = (r.riwayat || []).map(x => ({ tes: x.tes, tp: x.tp, kelas: x.kelas, jenis: x.jenis, skor: x.skor, Listening: x.l, Reading: x.r, Writing: x.w, Speaking: x.s, O: x.o }));
-  if (r.skema === 'IELTS' && isFinite(Number(r.nilai))) t.push({ tes: r.judul, tp: r.tpTes || '', kelas: r.kelas, jenis: 'IELTS Simulation (CBT)', skor: Number(r.nilai), Listening: _skorKomp(r, 'Listening'),
+  if (r.skema === 'IELTS' && isFinite(Number(r.nilai)) && !(r.tdk && r.tdk[0] === '*')) t.push({ tes: r.judul, tp: r.tpTes || '', kelas: r.kelas, jenis: 'IELTS Simulation (CBT)', skor: Number(r.nilai), Listening: _skorKomp(r, 'Listening'),
     Reading: _skorKomp(r, 'Reading'), Writing: _skorKomp(r, 'Writing'), Speaking: _skorKomp(r, 'Speaking'), O: Number(r.nilai), kini: true });
   return t;
 }
@@ -6303,4 +6306,4 @@ function lepasPengawasCbt() {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Index · 603545 -->
+<!-- AKHIR BERKAS Index · 604727 -->
