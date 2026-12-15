@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- AWAL BERKAS Index · English Test CBT SMAIT Al-Ittihad v6 · build v6-2026-12-14 · hapus semua isi lama, tempel SATU kali -->
+<!-- AWAL BERKAS Index · English Test CBT SMAIT Al-Ittihad v6 · build v6.3-2026-12-15 · hapus semua isi lama, tempel SATU kali -->
 <html lang="id" translate="no">
 <head>
 <meta charset="utf-8">
@@ -988,7 +988,7 @@ let BOOT = {};
 try { BOOT = JSON.parse(document.getElementById('dataAwal').textContent); } catch (e) { BOOT = {}; }
 if (!BOOT.url) BOOT.url = URL_GAS;
 const DI_GAS = !!(window.google && google.script && google.script.run);
-const BUILD_HALAMAN = 'v6-2026-12-14';      // diperbarui otomatis saat paket dibuat; harus sama dengan BUILD di Code.gs
+const BUILD_HALAMAN = 'v6.3-2026-12-15';      // diperbarui otomatis saat paket dibuat; harus sama dengan BUILD di Code.gs
 /** Halaman yang dipasang di hosting luar: beri peringatan bila versinya tidak sama dengan server (Code.gs). */
 if (!DI_GAS) setTimeout(function () {
   fetch((typeof BOOT !== 'undefined' && BOOT.url) || URL_GAS, { method: 'POST', body: JSON.stringify({ action: 'ping' }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
@@ -2696,8 +2696,9 @@ function htmlSertifikat(r, ttd) {
   const labelTotal = band ? T.band : sk === 'TOEIC' ? 'Listening & Reading Total' : simulasi ? T.totalSkor : T.total;
   const cefr = String(r.cefr || '').trim(), kodeCefr = cefr.slice(0, 2).toUpperCase();
   const ket = [];
-  if (band && isFinite(Number(r.nilai))) ket.push(BAND_IELTS[Math.max(0, Math.min(9, Math.floor(Number(r.nilai))))]);
-  if (cefr) ket.push('CEFR ' + cefr + (!band ? T.perkiraan : '') + (CEFR_DESK[kodeCefr] ? ' — ' + CEFR_DESK[kodeCefr] : ''));
+  const tdkSemua = !!(r.tdk && r.tdk[0] === '*');          // the whole test was not attempted (score 0): no band name / CEFR level
+  if (band && !tdkSemua && isFinite(Number(r.nilai))) ket.push(BAND_IELTS[Math.max(0, Math.min(9, Math.floor(Number(r.nilai))))]);
+  if (cefr && !tdkSemua) ket.push('CEFR ' + cefr + (!band ? T.perkiraan : '') + (CEFR_DESK[kodeCefr] ? ' — ' + CEFR_DESK[kodeCefr] : ''));
   if (r.huruf) ket.push(T.huruf + r.huruf);
   if (r.tuntas === true) ket.push(T.tuntas(r.kkm));
   if (r.tdk && r.tdk.length) ket.unshift(T.tdkKet(r.tdk[0] === '*' ? '' : r.tdk.map(n => namaKomp(n)).join(', ')));
@@ -2735,7 +2736,7 @@ async function lengkapiFotoSert(daftar) {
     perlu = perlu.filter(r => !r.foto);
   }
 }
-async function cetakSertifikat(daftarR, judul, ttd, bahasa) {
+async function cetakSertifikat(daftarR, judul, ttd, bahasa, opsiCetak) {
   const ada = (daftarR || []).filter(r => r && r.sertifikat);
   if (!ada.length) throw new Error('No certificate can be issued yet (scores must be final and fully scored).');
   if (ada.some(r => r.sertifikat.urlVerifikasi)) await _muatQr();
@@ -2750,7 +2751,7 @@ async function cetakSertifikat(daftarR, judul, ttd, bahasa) {
     if (tb && r.skema === 'IELTS') lembar.push(htmlBelakangIelts(r, bahasa, potret ? 'portrait' : 'landscape'));   // halaman belakang (cetak bolak-balik)
   });
   CETAK.paksaFormat = undefined; CETAK.paksaTimbal = undefined;
-  await cetakRapor(lembar, judul || ('Certificate ' + ada[0].nama), { orientasi: potret ? 'portrait' : 'landscape', sertifikat: true, excel: typeof muatPustaka === 'function' ? () => excelDaftarRapor(ada, judul || 'Certificate') : null });
+  await cetakRapor(lembar, judul || ('Certificate ' + ada[0].nama), Object.assign({ orientasi: potret ? 'portrait' : 'landscape', sertifikat: true, excel: typeof muatPustaka === 'function' ? () => excelDaftarRapor(ada, judul || 'Certificate') : null }, opsiCetak || {}));
   return ada.length;
 }
 /* ---------------- LINK SERTIFIKAT TETAP + KODE QR ---------------- */
@@ -5036,4 +5037,4 @@ function lepasPengawasCbt() {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Index · 492115 -->
+<!-- AKHIR BERKAS Index · 492320 -->
