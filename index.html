@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- AWAL BERKAS Index · English Test CBT SMAIT Al-Ittihad v6 · build v6.3-2026-12-15 · hapus semua isi lama, tempel SATU kali -->
+<!-- AWAL BERKAS Index · English Test CBT SMAIT Al-Ittihad v6 · build v6.4-2026-12-15 · hapus semua isi lama, tempel SATU kali -->
 <html lang="id" translate="no">
 <head>
 <meta charset="utf-8">
@@ -988,7 +988,7 @@ let BOOT = {};
 try { BOOT = JSON.parse(document.getElementById('dataAwal').textContent); } catch (e) { BOOT = {}; }
 if (!BOOT.url) BOOT.url = URL_GAS;
 const DI_GAS = !!(window.google && google.script && google.script.run);
-const BUILD_HALAMAN = 'v6.3-2026-12-15';      // diperbarui otomatis saat paket dibuat; harus sama dengan BUILD di Code.gs
+const BUILD_HALAMAN = 'v6.4-2026-12-15';      // diperbarui otomatis saat paket dibuat; harus sama dengan BUILD di Code.gs
 /** Halaman yang dipasang di hosting luar: beri peringatan bila versinya tidak sama dengan server (Code.gs). */
 if (!DI_GAS) setTimeout(function () {
   fetch((typeof BOOT !== 'undefined' && BOOT.url) || URL_GAS, { method: 'POST', body: JSON.stringify({ action: 'ping' }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
@@ -1059,7 +1059,7 @@ function catatBeban(ms, gagal) {
   if (gagal || ms > 5000) BEBAN = Math.min(4, BEBAN * (gagal ? 2 : 1.5));
   else if (ms < 1500) BEBAN = Math.max(1, BEBAN * 0.85);
 }
-async function api(action, payload, opsi) {
+async function apiDasar(action, payload, opsi) {
   opsi = opsi || {};
   const t0 = Date.now();
   try { const d = await apiInti(action, payload, opsi); catatBeban(Date.now() - t0, false); return d; }
@@ -1094,6 +1094,99 @@ async function apiInti(action, payload, opsi) {
   const akhir = new Error((galat && galat.message ? galat.message + ' ' : '') + 'Check your connection and try again.');
   akhir.kode = galat && galat.kode;
   throw akhir;
+}
+/* ---- Processing indicator: a spinning circle on the button that was clicked + a "Processing… please wait" bar, shown for every
+ *      request started by a click (one click that runs several requests in a row keeps one indicator). Background requests
+ *      (auto-save, polling) show nothing. ---- */
+var PROSES_UI = (function () {   // var: api() may run before this line during start-up
+  const SEL = 'button, .tombol, input[type=button], input[type=submit], [role=button]';
+  let klik = null, aktif = 0, t0 = 0, hTampil = null, hSembunyi = null, hDetik = null;
+  try {
+    const st = document.createElement('style');
+    st.textContent = '.cbt-putar{display:inline-block;width:1em;height:1em;box-sizing:border-box;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;' +
+      'animation:cbtPutar .7s linear infinite;vertical-align:-.15em;margin-right:.45em;flex:none}' +
+      '@keyframes cbtPutar{to{transform:rotate(360deg)}}' +
+      '.cbt-sibuk{pointer-events:none;cursor:progress;opacity:.88}' +
+      '#cbtProses{position:fixed;left:50%;bottom:22px;transform:translate(-50%,12px);z-index:2147483000;display:flex;align-items:center;gap:2px;' +
+      'background:#0F172A;color:#fff;padding:10px 18px;border-radius:999px;font:600 14px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;' +
+      'box-shadow:0 10px 30px rgba(15,23,42,.28);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;max-width:calc(100vw - 32px)}' +
+      '#cbtProses.tampil{opacity:1;transform:translate(-50%,0)}' +
+      '#cbtProses .cbt-putar{width:18px;height:18px;border-width:3px;margin-right:10px;color:#7DD3FC}' +
+      '@media print{#cbtProses{display:none!important}}';
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) { }
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest ? e.target.closest(SEL) : null;
+    klik = b ? { b: b, t: Date.now() } : null;
+  }, true);
+  function bar() {
+    let p = document.getElementById('cbtProses');
+    if (!p) {
+      p = document.createElement('div'); p.id = 'cbtProses'; p.setAttribute('role', 'status'); p.setAttribute('aria-live', 'polite');
+      p.innerHTML = '<span class="cbt-putar" aria-hidden="true"></span><span class="cbt-proses-teks">Processing… please wait</span>';
+      document.body.appendChild(p);
+    }
+    return p;
+  }
+  function teksBar() {
+    const p = document.getElementById('cbtProses'); if (!p) return;
+    const d = Math.floor((Date.now() - t0) / 1000);
+    p.querySelector('.cbt-proses-teks').textContent = 'Processing… please wait' + (d >= 3 ? ' (' + d + 's)' : '');
+  }
+  function pasangTombol(b) {
+    if (!b || !b.isConnected || b.querySelector('.cbt-putar')) return null;     // already showing a spinner (tombolProses / dialog)
+    const sp = document.createElement('span'); sp.className = 'cbt-putar'; sp.setAttribute('aria-hidden', 'true');
+    if (b.tagName !== 'INPUT') b.insertBefore(sp, b.firstChild);
+    b.classList.add('cbt-sibuk'); b.setAttribute('aria-busy', 'true');
+    return sp;
+  }
+  function lepasTombol(b, sp) {
+    if (!b) return;
+    b._cbtTunda = setTimeout(() => {                                            // short grace: the next request of the same click keeps it
+      if (b._cbtN > 0) return;
+      if (sp && sp.parentNode) sp.parentNode.removeChild(sp);
+      b._cbtSp = null;
+      b.classList.remove('cbt-sibuk'); b.removeAttribute('aria-busy');
+    }, 250);
+  }
+  function mulai(opsi) {
+    if (opsi && (opsi.diam || opsi.latar)) return null;
+    if (!klik || Date.now() - klik.t > (klik.lanjut ? 400 : 1500)) return null;   // a click, or the next step of the same click
+    const b = klik.b, s = { b: b };
+    if (b && b.isConnected) {
+      clearTimeout(b._cbtTunda);
+      b._cbtN = (b._cbtN || 0) + 1;
+      if (!(b._cbtSp && b._cbtSp.parentNode)) b._cbtSp = pasangTombol(b);      // null when the button already shows its own spinner
+    }
+    if (++aktif === 1) {
+      clearTimeout(hSembunyi);
+      if (!hDetik) {
+        t0 = Date.now();
+        hTampil = setTimeout(() => { bar().classList.add('tampil'); teksBar(); }, 150);
+        hDetik = setInterval(teksBar, 1000);
+      }
+    }
+    return s;
+  }
+  function selesai(s) {
+    if (!s) return;
+    if (klik && klik.b === s.b) { klik.t = Date.now(); klik.lanjut = true; }  // the click's next request (if any) stays in the same indicator
+    if (s.b) { s.b._cbtN = Math.max(0, (s.b._cbtN || 1) - 1); if (!s.b._cbtN) lepasTombol(s.b, s.b._cbtSp); }
+    if (--aktif <= 0) {
+      aktif = 0;
+      hSembunyi = setTimeout(() => {
+        if (aktif) return;
+        clearTimeout(hTampil); clearInterval(hDetik); hDetik = null;
+        const p = document.getElementById('cbtProses'); if (p) p.classList.remove('tampil');
+      }, 300);
+    }
+  }
+  return { mulai: mulai, selesai: selesai };
+})();
+/** Every server request: shows the processing indicator when it was started by a click. */
+async function api(action, payload, opsi) {
+  const s = PROSES_UI ? PROSES_UI.mulai(opsi) : null;
+  try { return await apiDasar(action, payload, opsi); } finally { if (PROSES_UI) PROSES_UI.selesai(s); }
 }
 
 /* =====================================================================
@@ -1777,10 +1870,10 @@ function unduhBase64(b64, nama, mime) {
 }
 
 async function denganTombol(tombol, labelProses, kerja) {
-  const asli = tombol ? tombol.textContent : '';
-  if (tombol) { tombol.disabled = true; tombol.textContent = labelProses; }
+  const asli = tombol ? tombol.innerHTML : '';
+  if (tombol) { tombol.disabled = true; tombol.innerHTML = '<span class="cbt-putar" aria-hidden="true"></span>' + teks(labelProses || 'Processing…'); tombol.setAttribute('aria-busy', 'true'); }
   try { return await kerja(); }
-  finally { if (tombol && document.body.contains(tombol)) { tombol.disabled = false; tombol.textContent = asli; } }
+  finally { if (tombol && document.body.contains(tombol)) { tombol.disabled = false; tombol.innerHTML = asli; tombol.removeAttribute('aria-busy'); } }
 }
 
 /** Label kolom tabel B/S: baris "[KOLOM: Label 1 | Label 2]" di teks soal (B = kolom 1, S = kolom 2), mis. "[KOLOM: Fact | Opinion]".
@@ -5037,4 +5130,4 @@ function lepasPengawasCbt() {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Index · 492320 -->
+<!-- AKHIR BERKAS Index · 497641 -->
